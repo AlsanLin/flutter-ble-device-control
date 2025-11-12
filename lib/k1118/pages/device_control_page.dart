@@ -49,6 +49,7 @@ class DeviceControlPage extends StatelessWidget {
   /// 构建顶部标题栏
   Widget _buildHeader(DeviceController controller) {
     return Container(
+      width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -73,24 +74,24 @@ class DeviceControlPage extends StatelessWidget {
             ),
           ),
           // 设置按钮（右侧）
-          Positioned(
-            right: 0,
-            child: GestureDetector(
-              onTap: () => controller.openSettings(),
-              child: Container(
-                width: 40.w,
-                height: 40.w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.grey.shade100,
-                ),
-                child: HexagonIcon(
-                  size: 20,
-                  color: Colors.black87,
-                ),
-              ),
-            ),
-          ),
+          // Positioned(
+          //   right: 0,
+          //   child: GestureDetector(
+          //     onTap: () => controller.openSettings(),
+          //     child: Container(
+          //       width: 40.w,
+          //       height: 40.w,
+          //       decoration: BoxDecoration(
+          //         shape: BoxShape.circle,
+          //         color: Colors.grey.shade100,
+          //       ),
+          //       child: HexagonIcon(
+          //         size: 20,
+          //         color: Colors.black87,
+          //       ),
+          //     ),
+          //   ),
+          // ),
         ],
       ),
     );

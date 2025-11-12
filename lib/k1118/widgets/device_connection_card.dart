@@ -68,28 +68,30 @@ class DeviceConnectionCard extends StatelessWidget {
               ],
             ),
           ),
-          // 断开按钮
-          Obx(() => controller.isConnected.value
-              ? OutlinedButton(
-                  onPressed: () {
-                    controller.disconnect();
-                  },
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFF2196F3)),
-                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8.r),
-                    ),
-                  ),
-                  child: Text(
-                    '断开',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      color: Colors.black87,
-                    ),
-                  ),
-                )
-              : const SizedBox.shrink()),
+          // 连接/断开按钮
+          Obx(() => OutlinedButton(
+            onPressed: () {
+              if (controller.isConnected.value) {
+                controller.disconnect();
+              } else {
+                controller.connect();
+              }
+            },
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Color(0xFF2196F3)),
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+            child: Text(
+              controller.isConnected.value ? '断开' : '连接',
+              style: TextStyle(
+                fontSize: 14.sp,
+                color: Colors.black87,
+              ),
+            ),
+          )),
         ],
       ),
     );

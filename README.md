@@ -1,6 +1,36 @@
-Android构建release包：flutter build apk --no-sound-null-safety
-Ios构建release包： flutter build ipa --no-sound-null-safety
-运行： flutter run --no-sound-null-safety
+## 运行和构建
+
+### Android 设备运行
+
+```bash
+# 1. 确保 Android 设备已连接并开启 USB 调试
+adb devices
+
+# 2. 安装依赖（首次运行）
+flutter pub get
+
+# 3. 运行到 Android 设备
+flutter run --no-sound-null-safety
+```
+
+**详细运行指南**：请参考 [lib/k1118/运行指南.md](lib/k1118/运行指南.md)
+
+### 构建 APK
+
+```bash
+# Debug 版本
+flutter build apk --debug --no-sound-null-safety
+
+# Release 版本
+flutter build apk --release --no-sound-null-safety
+```
+
+### iOS 构建
+
+```bash
+# 构建 IPA
+flutter build ipa --no-sound-null-safety
+```
 
 构建部署参考：https://flutter.cn/docs/deployment/ios
 

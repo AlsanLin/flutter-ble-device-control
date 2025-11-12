@@ -46,6 +46,12 @@ class DeviceController extends GetxController {
 
   // ==================== 方法 ====================
   
+  /// 连接设备
+  void connect() {
+    isConnected.value = true;
+    // TODO: 实现实际的连接逻辑
+  }
+  
   /// 断开连接
   void disconnect() {
     isConnected.value = false;
