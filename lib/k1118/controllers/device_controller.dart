@@ -337,6 +337,9 @@ class DeviceController extends GetxController {
   }
 
   /// 切换模式（驱蚊模式/香氛模式）
+  ///
+  /// 注意：此方法仅切换主模式，不会发送温度设置指令
+  /// 如需切换子模式并设置温度，请使用 switchSubMode 方法
   void switchMode(ModeType mode) {
     currentMode.value = currentMode.value.copyWith(
       currentMode: mode,
@@ -351,21 +354,102 @@ class DeviceController extends GetxController {
     );
   }
 
+  /// 切换子模式（正常驱蚊/强力驱蚊/提神/安眠）
+  ///
+  /// 4个模式互斥，切换时会自动发送对应的温度设置指令
+  ///
+  /// [subModeType] 子模式类型：'normal'=正常驱蚊, 'strong'=强力驱蚊, 'refreshing'=提神, 'sleep'=安眠
+  Future<void> switchSubMode(String subModeType) async {
+    // 根据子模式类型确定模式和温度值
+    ModeType newMode;
+    MosquitoSubMode? newMosquitoSubMode;
+    AromaSubMode? newAromaSubMode;
+    int temperature;
+
+    switch (subModeType) {
+      case 'normal':
+        // 正常驱蚊：100-110°C，取中间值 105°C = 1050
+        newMode = ModeType.mosquitoRepellent;
+        newMosquitoSubMode = MosquitoSubMode.normal;
+        newAromaSubMode = null;
+        temperature = 1050; // 105.0°C
+        break;
+      case 'strong':
+        // 强力驱蚊：110-120°C，取中间值 115°C = 1150
+        newMode = ModeType.mosquitoRepellent;
+        newMosquitoSubMode = MosquitoSubMode.strong;
+        newAromaSubMode = null;
+        temperature = 1150; // 115.0°C
+        break;
+      case 'refreshing':
+        // 提神：80-85°C，取中间值 82.5°C = 825
+        newMode = ModeType.aroma;
+        newMosquitoSubMode = null;
+        newAromaSubMode = AromaSubMode.refreshing;
+        temperature = 825; // 82.5°C
+        break;
+      case 'sleep':
+        // 安眠：85-90°C，取中间值 87.5°C = 875
+        newMode = ModeType.aroma;
+        newMosquitoSubMode = null;
+        newAromaSubMode = AromaSubMode.sleep;
+        temperature = 875; // 87.5°C
+        break;
+      default:
+        // 无效的模式类型，直接返回
+        return;
+    }
+
+    // 检查是否与当前模式相同
+    if (currentMode.value.currentMode == newMode &&
+        currentMode.value.mosquitoSubMode == newMosquitoSubMode &&
+        currentMode.value.aromaSubMode == newAromaSubMode) {
+      // 模式未改变，不执行操作
+      return;
+    }
+
+    // 更新模式
+    currentMode.value = ModeModel(
+      currentMode: newMode,
+      mosquitoSubMode: newMosquitoSubMode,
+      aromaSubMode: newAromaSubMode,
+    );
+
+    // 发送温度设置指令
+    if (_bleCommunication != null) {
+      try {
+        final response = await _bleCommunication!.setTemperature(temperature);
+        if (response == null || !response.isSuccess) {
+          // TODO: 处理设置温度失败
+          Get.snackbar('提示', '设置温度失败');
+        }
+      } catch (e) {
+        // TODO: 处理设置温度异常
+        Get.snackbar('错误', '设置温度异常: $e');
+      }
+    }
+  }
+
   /// 切换驱蚊子模式（正常驱蚊/强力驱蚊）
+  ///
+  /// 已废弃，请使用 switchSubMode 方法
+  @Deprecated('请使用 switchSubMode 方法')
   void switchMosquitoSubMode(MosquitoSubMode subMode) {
     if (currentMode.value.currentMode == ModeType.mosquitoRepellent) {
-      currentMode.value = currentMode.value.copyWith(
-        mosquitoSubMode: subMode,
-      );
+      // 使用新的统一方法
+      switchSubMode(subMode == MosquitoSubMode.normal ? 'normal' : 'strong');
     }
   }
 
   /// 切换香氛子模式（提神/安眠）
+  ///
+  /// 已废弃，请使用 switchSubMode 方法
+  @Deprecated('请使用 switchSubMode 方法')
   void switchAromaSubMode(AromaSubMode subMode) {
     if (currentMode.value.currentMode == ModeType.aroma) {
-      currentMode.value = currentMode.value.copyWith(
-        aromaSubMode: subMode,
-      );
+      // 使用新的统一方法
+      switchSubMode(
+          subMode == AromaSubMode.refreshing ? 'refreshing' : 'sleep');
     }
   }
 
