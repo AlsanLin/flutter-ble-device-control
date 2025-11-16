@@ -7,7 +7,7 @@ class DeviceController extends GetxController {
   // ==================== 设备连接状态 ====================
   /// 设备名称
   final RxString deviceName = 'K11-18-Alpha'.obs;
-  
+
   /// 是否已连接
   final RxBool isConnected = true.obs;
 
@@ -16,6 +16,7 @@ class DeviceController extends GetxController {
   final Rx<ModeModel> currentMode = ModeModel(
     currentMode: ModeType.mosquitoRepellent,
     mosquitoSubMode: MosquitoSubMode.normal,
+    aromaSubMode: null,
   ).obs;
 
   // ==================== 档位控制 ====================
@@ -45,13 +46,13 @@ class DeviceController extends GetxController {
   ].obs;
 
   // ==================== 方法 ====================
-  
+
   /// 连接设备
   void connect() {
     isConnected.value = true;
     // TODO: 实现实际的连接逻辑
   }
-  
+
   /// 断开连接
   void disconnect() {
     isConnected.value = false;
@@ -62,9 +63,13 @@ class DeviceController extends GetxController {
   void switchMode(ModeType mode) {
     currentMode.value = currentMode.value.copyWith(
       currentMode: mode,
-      // 切换到香氛模式时，清除驱蚊子模式
-      mosquitoSubMode: mode == ModeType.mosquitoRepellent 
+      // 切换到驱蚊模式时，保留或设置驱蚊子模式，清除香氛子模式
+      mosquitoSubMode: mode == ModeType.mosquitoRepellent
           ? currentMode.value.mosquitoSubMode ?? MosquitoSubMode.normal
+          : null,
+      // 切换到香氛模式时，保留或设置香氛子模式，清除驱蚊子模式
+      aromaSubMode: mode == ModeType.aroma
+          ? currentMode.value.aromaSubMode ?? AromaSubMode.refreshing
           : null,
     );
   }
@@ -74,6 +79,15 @@ class DeviceController extends GetxController {
     if (currentMode.value.currentMode == ModeType.mosquitoRepellent) {
       currentMode.value = currentMode.value.copyWith(
         mosquitoSubMode: subMode,
+      );
+    }
+  }
+
+  /// 切换香氛子模式（提神/安眠）
+  void switchAromaSubMode(AromaSubMode subMode) {
+    if (currentMode.value.currentMode == ModeType.aroma) {
+      currentMode.value = currentMode.value.copyWith(
+        aromaSubMode: subMode,
       );
     }
   }
@@ -106,4 +120,3 @@ class DeviceController extends GetxController {
     Get.snackbar('提示', '设置功能待开发');
   }
 }
-

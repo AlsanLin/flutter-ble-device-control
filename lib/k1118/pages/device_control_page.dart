@@ -5,7 +5,6 @@ import '../controllers/device_controller.dart';
 import '../widgets/device_connection_card.dart';
 import '../widgets/mode_selection_card.dart';
 import '../widgets/gear_control_card.dart';
-import '../widgets/hexagon_icon.dart';
 
 /// 设备控制主页面
 class DeviceControlPage extends StatelessWidget {
@@ -15,7 +14,7 @@ class DeviceControlPage extends StatelessWidget {
   Widget build(BuildContext context) {
     // 初始化控制器
     final controller = Get.put(DeviceController());
-    
+
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       body: SafeArea(
@@ -97,4 +96,3 @@ class DeviceControlPage extends StatelessWidget {
     );
   }
 }
-

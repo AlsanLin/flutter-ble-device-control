@@ -72,6 +72,29 @@ class ModeSelectionCard extends StatelessWidget {
                   ),
                 )
               : const SizedBox.shrink()),
+          // 香氛子模式选项（仅在香氛模式下显示）
+          Obx(() => controller.currentMode.value.currentMode == ModeType.aroma
+              ? Padding(
+                  padding: EdgeInsets.only(top: 16.h),
+                  child: Column(
+                    children: [
+                      _SubModeItem(
+                        title: '提神',
+                        description: '功能简介功能简介功能简介功能简介',
+                        isSelected: controller.currentMode.value.aromaSubMode == AromaSubMode.refreshing,
+                        onTap: () => controller.switchAromaSubMode(AromaSubMode.refreshing),
+                      ),
+                      SizedBox(height: 12.h),
+                      _SubModeItem(
+                        title: '安眠',
+                        description: '功能简介功能简介功能简介功能简介功能简介',
+                        isSelected: controller.currentMode.value.aromaSubMode == AromaSubMode.sleep,
+                        onTap: () => controller.switchAromaSubMode(AromaSubMode.sleep),
+                      ),
+                    ],
+                  ),
+                )
+              : const SizedBox.shrink()),
         ],
       ),
     );
