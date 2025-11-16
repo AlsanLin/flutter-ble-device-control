@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../util/ble_manager.dart';
 import '../models/gear_model.dart';
 import '../models/mode_model.dart';
+import '../protocol/ble_communication.dart';
 
 /// 设备控制器 - 管理设备连接状态、模式选择和档位控制
 class DeviceController extends GetxController {
@@ -22,6 +23,9 @@ class DeviceController extends GetxController {
 
   /// 设备状态订阅
   StreamSubscription<BluetoothDeviceState>? _deviceStateSubscription;
+
+  /// 蓝牙通信实例
+  BleCommunication? _bleCommunication;
 
   // ==================== 模式选择 ====================
   /// 当前模式
@@ -68,6 +72,7 @@ class DeviceController extends GetxController {
   void onClose() {
     _scanSubscription?.cancel();
     _deviceStateSubscription?.cancel();
+    _bleCommunication?.dispose();
     super.onClose();
   }
 
@@ -144,10 +149,14 @@ class DeviceController extends GetxController {
     switch (state) {
       case BluetoothDeviceState.connected:
         isConnected.value = true;
+        // 连接成功后初始化通信并获取温度
+        _initializeCommunication();
         break;
       case BluetoothDeviceState.disconnected:
         isConnected.value = false;
         _connectedDevice = null;
+        _bleCommunication?.dispose();
+        _bleCommunication = null;
         // 断开后重新开始扫描
         _startScanning();
         break;
@@ -155,6 +164,115 @@ class DeviceController extends GetxController {
       case BluetoothDeviceState.disconnecting:
         // 连接中或断开中，不更新状态
         break;
+    }
+  }
+
+  /// 初始化蓝牙通信
+  Future<void> _initializeCommunication() async {
+    if (_connectedDevice == null) return;
+
+    try {
+      // 创建通信实例
+      _bleCommunication = BleCommunication();
+
+      // 初始化通信
+      final success = await _bleCommunication!.initialize(_connectedDevice!);
+      if (!success) {
+        // TODO: 处理初始化失败
+        Get.snackbar('提示', '通信初始化失败');
+        return;
+      }
+
+      // 获取当前温度并设置模式
+      await _getTemperatureAndSetMode();
+    } catch (e) {
+      // TODO: 处理初始化错误
+      Get.snackbar('错误', '通信初始化异常: $e');
+    }
+  }
+
+  /// 获取温度并根据温度设置模式
+  Future<void> _getTemperatureAndSetMode() async {
+    if (_bleCommunication == null) return;
+
+    try {
+      // 获取温度
+      final response = await _bleCommunication!.getTemperature();
+      if (response == null || !response.isSuccess) {
+        // TODO: 处理获取温度失败
+        Get.snackbar('提示', '获取温度失败');
+        return;
+      }
+
+      // 解析温度值（小端序，单位：0.1°C）
+      if (response.data.length < 2) {
+        return;
+      }
+      final temperature = response.data[0] | (response.data[1] << 8);
+
+      // 根据温度设置模式和子模式
+      _setModeByTemperature(temperature);
+    } catch (e) {
+      // TODO: 处理获取温度异常
+      Get.snackbar('错误', '获取温度异常: $e');
+    }
+  }
+
+  /// 根据温度设置模式和子模式
+  ///
+  /// [temperature] 温度值（单位：0.1°C）
+  ///
+  /// 温度范围：
+  /// - 正常驱蚊：1000-1100 (100-110°C)
+  /// - 强力驱蚊：1100-1200 (110-120°C)
+  /// - 提神：800-850 (80-85°C)
+  /// - 安眠：850-900 (85-90°C)
+  void _setModeByTemperature(int temperature) {
+    // 温度大于100度(1000)时，选择驱蚊模式，否则选择香氛模式
+    if (temperature >= 1000) {
+      // 驱蚊模式
+      ModeType mode = ModeType.mosquitoRepellent;
+      MosquitoSubMode? subMode;
+
+      // 根据温度范围选择子模式
+      if (temperature >= 1000 && temperature < 1100) {
+        // 正常驱蚊：100-110°C
+        subMode = MosquitoSubMode.normal;
+      } else if (temperature >= 1100 && temperature <= 1200) {
+        // 强力驱蚊：110-120°C
+        subMode = MosquitoSubMode.strong;
+      } else {
+        // 超出范围，默认正常驱蚊
+        subMode = MosquitoSubMode.normal;
+      }
+
+      currentMode.value = ModeModel(
+        currentMode: mode,
+        mosquitoSubMode: subMode,
+        aromaSubMode: null,
+      );
+    } else {
+      // 香氛模式
+      ModeType mode = ModeType.aroma;
+      AromaSubMode? subMode;
+
+      // 根据温度范围选择子模式
+      if (temperature >= 800 && temperature < 850) {
+        // 提神：80-85°C
+        subMode = AromaSubMode.refreshing;
+      } else if (temperature >= 850 && temperature < 900) {
+        // 安眠：85-90°C
+        subMode = AromaSubMode.sleep;
+      } else {
+        // 超出范围，默认提神
+        subMode = AromaSubMode.refreshing;
+      }
+
+      currentMode.value = ModeModel(
+        currentMode: mode,
+        mosquitoSubMode: null,
+        aromaSubMode: subMode,
+      );
     }
   }
 
@@ -181,7 +299,13 @@ class DeviceController extends GetxController {
 
           // 获取当前状态
           final currentState = await device.state.first;
-          _updateConnectionState(currentState);
+          // 如果已连接，初始化通信并获取温度
+          if (currentState == BluetoothDeviceState.connected) {
+            isConnected.value = true;
+            await _initializeCommunication();
+          } else {
+            _updateConnectionState(currentState);
+          }
           break;
         }
       }
