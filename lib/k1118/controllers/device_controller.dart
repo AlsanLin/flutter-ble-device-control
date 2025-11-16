@@ -185,6 +185,9 @@ class DeviceController extends GetxController {
 
       // 获取当前温度并设置模式
       await _getTemperatureAndSetMode();
+
+      // 获取所有档位的定时信息
+      await _getAllGearsTimer();
     } catch (e) {
       // TODO: 处理初始化错误
       Get.snackbar('错误', '通信初始化异常: $e');
@@ -385,6 +388,154 @@ class DeviceController extends GetxController {
         gears[i] = gears[i].copyWith(timerHours: hours);
         break;
       }
+    }
+  }
+
+  /// 获取所有档位的定时信息
+  Future<void> _getAllGearsTimer() async {
+    if (_bleCommunication == null) return;
+
+    try {
+      // TODO: 根据实际协议确认如何获取不同档位的定时
+      // 方案1：如果协议支持通过数据指定档位，依次获取每个档位的定时
+      // 方案2：如果返回数据包含所有档位定时（12字节），一次获取并解析
+      // 方案3：如果定时是全局的，获取一次即可
+
+      // 先尝试获取一次，检查返回数据长度
+      final testResponse = await _bleCommunication!.getTimer();
+      if (testResponse != null && testResponse.isSuccess) {
+        if (testResponse.data.length >= 12) {
+          // 返回数据包含所有档位的定时，一次性解析
+          _parseAllGearsTimer(testResponse.data);
+        } else if (testResponse.data.length >= 4) {
+          // 返回单个档位的定时，需要依次获取每个档位
+          // 获取绿档定时（档位1）
+          await _getGearTimer(1);
+
+          // 等待一段时间，避免命令发送过快
+          await Future.delayed(const Duration(milliseconds: 200));
+
+          // 获取黄档定时（档位2）
+          await _getGearTimer(2);
+
+          // 等待一段时间
+          await Future.delayed(const Duration(milliseconds: 200));
+
+          // 获取白档定时（档位3）
+          await _getGearTimer(3);
+        }
+      }
+    } catch (e) {
+      // TODO: 处理获取定时异常
+      // 不显示错误提示，避免干扰用户
+    }
+  }
+
+  /// 解析所有档位的定时数据
+  ///
+  /// [data] 包含所有档位定时的数据（12字节：[绿档4字节][黄档4字节][白档4字节]）
+  void _parseAllGearsTimer(List<int> data) {
+    if (data.length < 12) return;
+
+    // 解析绿档定时（前4字节）
+    final greenSeconds =
+        data[0] | (data[1] << 8) | (data[2] << 16) | (data[3] << 24);
+    final greenHours = greenSeconds ~/ 3600;
+    _updateGearTimer(1, greenHours);
+
+    // 解析黄档定时（中间4字节）
+    final yellowSeconds =
+        data[4] | (data[5] << 8) | (data[6] << 16) | (data[7] << 24);
+    final yellowHours = yellowSeconds ~/ 3600;
+    _updateGearTimer(2, yellowHours);
+
+    // 解析白档定时（后4字节）
+    final whiteSeconds =
+        data[8] | (data[9] << 8) | (data[10] << 16) | (data[11] << 24);
+    final whiteHours = whiteSeconds ~/ 3600;
+    _updateGearTimer(3, whiteHours);
+  }
+
+  /// 更新档位定时
+  ///
+  /// [gearNumber] 档位编号
+  /// [hours] 定时小时数
+  void _updateGearTimer(int gearNumber, int hours) {
+    for (int i = 0; i < gears.length; i++) {
+      if (gears[i].number == gearNumber) {
+        gears[i] = gears[i].copyWith(timerHours: hours);
+        break;
+      }
+    }
+  }
+
+  /// 获取指定档位的定时信息
+  ///
+  /// [gearNumber] 档位编号（1=绿档, 2=黄档, 3=白档）
+  Future<void> _getGearTimer(int gearNumber) async {
+    if (_bleCommunication == null) return;
+
+    try {
+      // TODO: 根据实际协议确认如何指定档位
+      // 方案1：如果协议支持在获取定时命令中指定档位，通过gearNumber参数传递
+      // 方案2：如果返回的数据包含所有档位的定时（12字节：3个档位×4字节），需要解析
+      // 方案3：如果定时是全局的，所有档位共享一个定时值
+
+      // 当前实现：假设可以通过档位编号获取对应档位的定时
+      final response =
+          await _bleCommunication!.getTimer(gearNumber: gearNumber);
+      if (response == null || !response.isSuccess) {
+        // TODO: 处理获取定时失败
+        return;
+      }
+
+      // 解析定时值
+      // TODO: 确认返回数据格式
+      // 如果返回单个档位的定时：4字节（秒）
+      // 如果返回所有档位的定时：12字节（3个档位×4字节），需要根据gearNumber解析对应位置
+
+      if (response.data.length >= 4) {
+        // 解析定时值（小端序，单位：秒）
+        final seconds = response.data[0] |
+            (response.data[1] << 8) |
+            (response.data[2] << 16) |
+            (response.data[3] << 24);
+
+        // 转换为小时
+        final hours = seconds ~/ 3600;
+
+        // 更新对应档位的定时
+        for (int i = 0; i < gears.length; i++) {
+          if (gears[i].number == gearNumber) {
+            gears[i] = gears[i].copyWith(timerHours: hours);
+            break;
+          }
+        }
+      } else if (response.data.length >= 12) {
+        // TODO: 如果返回所有档位的定时数据（12字节）
+        // 假设格式：[绿档4字节][黄档4字节][白档4字节]
+        final gearIndex = gearNumber - 1; // 转换为索引（0, 1, 2）
+        final offset = gearIndex * 4;
+
+        if (offset + 4 <= response.data.length) {
+          final seconds = response.data[offset] |
+              (response.data[offset + 1] << 8) |
+              (response.data[offset + 2] << 16) |
+              (response.data[offset + 3] << 24);
+
+          final hours = seconds ~/ 3600;
+
+          for (int i = 0; i < gears.length; i++) {
+            if (gears[i].number == gearNumber) {
+              gears[i] = gears[i].copyWith(timerHours: hours);
+              break;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      // TODO: 处理获取定时异常
+      // 不显示错误提示，避免多次弹窗
     }
   }
 

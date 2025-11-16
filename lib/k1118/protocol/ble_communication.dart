@@ -245,9 +245,20 @@ class BleCommunication {
 
   /// 获取定时
   ///
+  /// [gearNumber] 档位编号（可选，1=绿档, 2=黄档, 3=白档）
+  /// 如果不指定档位，返回当前档位的定时
+  ///
   /// 返回回复数据
-  Future<BleResponse?> getTimer() async {
-    return sendCommand(BleCommand.timeGapGet.value);
+  Future<BleResponse?> getTimer({int? gearNumber}) async {
+    // TODO: 根据实际协议确认如何指定档位
+    // 如果协议支持在获取定时命令中指定档位，需要在数据中包含档位编号
+    // 如果协议不支持，可能需要通过其他方式获取，或者定时是全局的
+    List<int>? data;
+    if (gearNumber != null) {
+      // 假设档位编号作为数据发送
+      data = [gearNumber & 0xFF];
+    }
+    return sendCommand(BleCommand.timeGapGet.value, data: data);
   }
 
   /// 设置工作模式
