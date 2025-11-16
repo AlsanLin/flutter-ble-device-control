@@ -1,0 +1,302 @@
+import 'dart:async';
+import 'package:flutter_blue/flutter_blue.dart';
+import '../../util/ble_manager.dart';
+import 'ble_protocol.dart';
+
+/// BLE 通信管理类
+///
+/// 负责与蓝牙设备进行通信，包括发送命令和接收通知
+class BleCommunication {
+  /// 当前连接的蓝牙设备
+  /// TODO: 保留用于后续扩展，如检查设备状态、重新连接等
+  // ignore: unused_field
+  BluetoothDevice? _device;
+
+  /// Service
+  /// TODO: 保留用于后续扩展，如重新发现服务等
+  // ignore: unused_field
+  BluetoothService? _service;
+
+  /// Write Characteristic
+  BluetoothCharacteristic? _writeCharacteristic;
+
+  /// Notify Characteristic
+  BluetoothCharacteristic? _notifyCharacteristic;
+
+  /// 通知数据流订阅
+  StreamSubscription<List<int>>? _notifySubscription;
+
+  /// 回复数据流控制器
+  final Map<int, Completer<BleResponse>> _responseCompleters = {};
+
+  /// 回复数据流
+  final StreamController<BleResponse> _responseController =
+      StreamController<BleResponse>.broadcast();
+
+  /// 初始化通信
+  ///
+  /// [device] 已连接的蓝牙设备
+  ///
+  /// 返回是否初始化成功
+  Future<bool> initialize(BluetoothDevice device) async {
+    try {
+      _device = device;
+
+      // 发现服务
+      final services = await BleManager.discoverServices(device);
+
+      // 查找目标Service
+      BluetoothService? targetService;
+      for (var service in services) {
+        if (service.uuid.toString().toLowerCase() ==
+            BleProtocol.serviceUuid.toLowerCase()) {
+          targetService = service;
+          break;
+        }
+      }
+
+      if (targetService == null) {
+        // TODO: 处理Service未找到的情况
+        return false;
+      }
+
+      _service = targetService;
+
+      // 查找Write Characteristic
+      for (var characteristic in targetService.characteristics) {
+        final uuid = characteristic.uuid.toString().toLowerCase();
+        if (uuid == BleProtocol.writeCharacteristicUuid.toLowerCase()) {
+          _writeCharacteristic = characteristic;
+        } else if (uuid == BleProtocol.notifyCharacteristicUuid.toLowerCase()) {
+          _notifyCharacteristic = characteristic;
+        }
+      }
+
+      if (_writeCharacteristic == null || _notifyCharacteristic == null) {
+        // TODO: 处理Characteristic未找到的情况
+        return false;
+      }
+
+      // 启用通知
+      await _notifyCharacteristic!.setNotifyValue(true);
+
+      // 监听通知数据
+      _notifySubscription = _notifyCharacteristic!.value.listen((data) {
+        _handleNotifyData(data);
+      });
+
+      return true;
+    } catch (e) {
+      // TODO: 处理初始化错误
+      return false;
+    }
+  }
+
+  /// 处理通知数据
+  void _handleNotifyData(List<int> data) {
+    // 解析回复数据包
+    final response = BleProtocol.parseReplyPacket(data);
+    if (response == null) {
+      // TODO: 处理数据包解析失败
+      return;
+    }
+
+    // 查找对应的Completer
+    final completer = _responseCompleters.remove(response.cmd);
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(response);
+    }
+
+    // 广播回复数据
+    _responseController.add(response);
+  }
+
+  /// 发送命令并等待回复
+  ///
+  /// [cmd] 命令字节
+  /// [data] 数据部分（可选）
+  /// [timeout] 超时时间（默认5秒）
+  ///
+  /// 返回回复数据，如果超时或失败返回null
+  Future<BleResponse?> sendCommand(
+    int cmd, {
+    List<int>? data,
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    if (_writeCharacteristic == null) {
+      // TODO: 处理未初始化的情况
+      return null;
+    }
+
+    // 构建数据包
+    final packet = BleProtocol.buildSendPacket(cmd, data: data);
+
+    // 创建Completer等待回复
+    final completer = Completer<BleResponse>();
+    _responseCompleters[cmd] = completer;
+
+    try {
+      // 发送数据包
+      await _writeCharacteristic!.write(
+        packet,
+        withoutResponse: false, // TODO: 确认是否需要响应
+      );
+
+      // 等待回复
+      BleResponse? response;
+      try {
+        response = await completer.future.timeout(timeout);
+      } catch (e) {
+        _responseCompleters.remove(cmd);
+        return null;
+      }
+
+      return response;
+    } catch (e) {
+      // TODO: 处理发送失败的情况
+      _responseCompleters.remove(cmd);
+      return null;
+    }
+  }
+
+  /// 发送命令（不等待回复）
+  ///
+  /// [cmd] 命令字节
+  /// [data] 数据部分（可选）
+  ///
+  /// 返回是否发送成功
+  Future<bool> sendCommandWithoutResponse(
+    int cmd, {
+    List<int>? data,
+  }) async {
+    if (_writeCharacteristic == null) {
+      return false;
+    }
+
+    try {
+      final packet = BleProtocol.buildSendPacket(cmd, data: data);
+      await _writeCharacteristic!.write(
+        packet,
+        withoutResponse: true,
+      );
+      return true;
+    } catch (e) {
+      // TODO: 处理发送失败
+      return false;
+    }
+  }
+
+  /// 监听回复数据流
+  ///
+  /// 返回回复数据流
+  Stream<BleResponse> get responseStream => _responseController.stream;
+
+  /// 清理资源
+  void dispose() {
+    _notifySubscription?.cancel();
+    _responseCompleters.clear();
+    _responseController.close();
+    _device = null;
+    _service = null;
+    _writeCharacteristic = null;
+    _notifyCharacteristic = null;
+  }
+
+  // ==================== 便捷方法 ====================
+
+  /// 设置温度
+  ///
+  /// [temperature] 温度值（单位：0.1摄氏度），范围：600-1200
+  ///
+  /// 返回回复数据
+  Future<BleResponse?> setTemperature(int temperature) async {
+    return sendCommand(
+      BleCommand.tempLevelSet.value,
+      data: [
+        temperature & 0xFF,
+        (temperature >> 8) & 0xFF,
+      ],
+    );
+  }
+
+  /// 获取温度
+  ///
+  /// 返回回复数据
+  Future<BleResponse?> getTemperature() async {
+    return sendCommand(BleCommand.tempLevelGet.value);
+  }
+
+  /// 设置定时
+  ///
+  /// [seconds] 定时时长（单位：秒），范围：3600-86400
+  ///
+  /// 返回回复数据
+  Future<BleResponse?> setTimer(int seconds) async {
+    return sendCommand(
+      BleCommand.timeGapSet.value,
+      data: [
+        seconds & 0xFF,
+        (seconds >> 8) & 0xFF,
+        (seconds >> 16) & 0xFF,
+        (seconds >> 24) & 0xFF,
+      ],
+    );
+  }
+
+  /// 获取定时
+  ///
+  /// 返回回复数据
+  Future<BleResponse?> getTimer() async {
+    return sendCommand(BleCommand.timeGapGet.value);
+  }
+
+  /// 设置工作模式
+  ///
+  /// [mode] 模式：0=驱蚊模式, 1=香氛模式
+  /// [gear] 档位：0=正常/提神, 1=强力/安眠
+  ///
+  /// 返回回复数据
+  Future<BleResponse?> setWorkMode(int mode, int gear) async {
+    return sendCommand(
+      BleCommand.workSet.value,
+      data: [mode & 0xFF, gear & 0xFF],
+    );
+  }
+
+  /// 获取工作模式
+  ///
+  /// 返回回复数据
+  Future<BleResponse?> getWorkMode() async {
+    return sendCommand(BleCommand.workGet.value);
+  }
+
+  /// APP鉴权
+  ///
+  /// [randomData] 8字节随机数
+  ///
+  /// 返回回复数据
+  Future<BleResponse?> appAuth(List<int> randomData) async {
+    if (randomData.length != 8) {
+      throw ArgumentError('随机数必须是8字节');
+    }
+    return sendCommand(
+      BleCommand.appAuth.value,
+      data: randomData,
+    );
+  }
+
+  /// MCU鉴权
+  ///
+  /// [authData] 8字节鉴权数据
+  ///
+  /// 返回回复数据
+  Future<BleResponse?> mcuAuth(List<int> authData) async {
+    if (authData.length != 8) {
+      throw ArgumentError('鉴权数据必须是8字节');
+    }
+    return sendCommand(
+      BleCommand.mcuAuth.value,
+      data: authData,
+    );
+  }
+}
