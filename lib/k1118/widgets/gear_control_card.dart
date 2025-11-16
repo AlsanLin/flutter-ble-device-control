@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../controllers/device_controller.dart';
 import '../models/gear_model.dart';
+import 'timer_picker_bottom_sheet.dart';
 
 /// 档位控制卡片组件
 class GearControlCard extends StatelessWidget {
@@ -11,7 +12,7 @@ class GearControlCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<DeviceController>();
-    
+
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
       padding: EdgeInsets.all(16.w),
@@ -41,20 +42,20 @@ class GearControlCard extends StatelessWidget {
           SizedBox(height: 12.h),
           // 档位列表
           Obx(() => ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: controller.gears.length,
-            separatorBuilder: (context, index) => SizedBox(height: 12.h),
-            itemBuilder: (context, index) {
-              final gear = controller.gears[index];
-              return _GearItem(
-                gear: gear,
-                onModify: () {
-                  _showModifyDialog(context, controller, gear);
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: controller.gears.length,
+                separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                itemBuilder: (context, index) {
+                  final gear = controller.gears[index];
+                  return _GearItem(
+                    gear: gear,
+                    onModify: () {
+                      _showModifyDialog(context, controller, gear);
+                    },
+                  );
                 },
-              );
-            },
-          )),
+              )),
         ],
       ),
     );
@@ -66,70 +67,45 @@ class GearControlCard extends StatelessWidget {
     DeviceController controller,
     GearModel gear,
   ) {
-    int selectedHours = gear.timerHours;
-    
-    showDialog(
+    // 根据档位颜色确定取值范围
+    int minHours;
+    int maxHours;
+
+    switch (gear.color) {
+      case 'green':
+        minHours = 1;
+        maxHours = 8;
+        break;
+      case 'yellow':
+        minHours = 9;
+        maxHours = 16;
+        break;
+      case 'white':
+        minHours = 17;
+        maxHours = 24;
+        break;
+      default:
+        minHours = 1;
+        maxHours = 24;
+    }
+
+    // 确保当前值在范围内
+    final currentHours = gear.timerHours.clamp(minHours, maxHours);
+
+    showModalBottomSheet(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text('修改定时', style: TextStyle(fontSize: 18.sp)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('选择定时时长（小时）', style: TextStyle(fontSize: 14.sp)),
-              SizedBox(height: 16.h),
-              Wrap(
-                spacing: 8.w,
-                runSpacing: 8.h,
-                children: [1, 2, 4, 6, 8, 12, 24].map((hours) {
-                  final isSelected = selectedHours == hours;
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        selectedHours = hours;
-                      });
-                    },
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                      decoration: BoxDecoration(
-                        color: isSelected 
-                            ? const Color(0xFF2196F3) 
-                            : Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(8.r),
-                        border: Border.all(
-                          color: isSelected 
-                              ? const Color(0xFF2196F3) 
-                              : Colors.grey.shade300,
-                        ),
-                      ),
-                      child: Text(
-                        '$hours小时',
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          color: isSelected ? Colors.white : Colors.black87,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text('取消', style: TextStyle(fontSize: 14.sp)),
-            ),
-            TextButton(
-              onPressed: () {
-                controller.updateGearTimer(gear.number, selectedHours);
-                Navigator.of(context).pop();
-                Get.snackbar('提示', '定时已修改为${selectedHours}小时');
-              },
-              child: Text('确定', style: TextStyle(fontSize: 14.sp)),
-            ),
-          ],
-        ),
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => TimerPickerBottomSheet(
+        initialHours: currentHours,
+        minHours: minHours,
+        maxHours: maxHours,
+        onConfirm: (hours) {
+          // 回调函数，供后续使用
+          controller.updateGearTimer(gear.number, hours);
+          Get.snackbar('提示', '定时已修改为${hours}小时');
+          // 可以在这里添加其他业务逻辑
+        },
       ),
     );
   }
@@ -177,7 +153,7 @@ class _GearItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = _getColor(gear.color);
     final backgroundColor = _getBackgroundColor(gear.color);
-    
+
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
@@ -257,4 +233,3 @@ class _GearItem extends StatelessWidget {
     );
   }
 }
-
