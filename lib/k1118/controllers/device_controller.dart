@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter_blue/flutter_blue.dart';
 import 'package:get/get.dart';
-import '../../util/ble_manager.dart';
 import '../models/gear_model.dart';
 import '../models/mode_model.dart';
 import '../protocol/ble_communication.dart';
@@ -10,7 +9,7 @@ import '../protocol/ble_communication.dart';
 class DeviceController extends GetxController {
   // ==================== 设备连接状态 ====================
   /// 设备名称
-  final RxString deviceName = 'K11-18-Alpha'.obs;
+  final RxString deviceName = 'UNKNOW'.obs;
 
   /// 是否已连接
   final RxBool isConnected = false.obs;
@@ -81,15 +80,15 @@ class DeviceController extends GetxController {
   /// 开始扫描蓝牙设备
   void _startScanning() {
     // 开始扫描
-    BleManager.startScan();
+    FlutterBlue.instance.startScan();
 
     // 监听扫描结果
-    _scanSubscription = BleManager.getScanResults().listen((scanResults) {
+    _scanSubscription = FlutterBlue.instance.scanResults.listen((scanResults) {
       for (var result in scanResults) {
         // 检查 manufacturerData 中的 mfg_id
         if (_isTargetDevice(result)) {
           // 找到目标设备，停止扫描并连接
-          BleManager.stopScan();
+          FlutterBlue.instance.stopScan();
           _connectToDevice(result.device);
           break;
         }
@@ -97,7 +96,34 @@ class DeviceController extends GetxController {
     });
   }
 
-  /// 检查是否是目标设备（mfg_id 以 0xff 开头）
+  /// 检查是否是目标设备
+  ///
+  /// 目标设备条件：
+  /// - mfg_id = 0xFF008001（32位）
+  /// - pid = 0x80a01118（32位）
+  ///
+  /// 根据协议文档，广播数据结构（packed，无填充）：
+  /// ```c
+  /// #define MFG_CODE  0xFF008001
+  /// #define PID       0x80a01118
+  /// typedef struct {
+  ///     uint32_t mfg_id;   // 0xFF008001 (小端序: 01 80 00 FF)
+  ///     uint32_t pid;      // 0x80a01118 (小端序: 18 11 A0 80)
+  ///     uint8_t mac[6];    // MAC地址 (6字节)
+  /// } __attribute__((packed, aligned(1))) adv_mfg_t;
+  /// ```
+  ///
+  /// 在 BLE 广播中，manufacturerData 的 key 是 16 位 manufacturer ID。
+  /// 对于 32 位的 mfg_id (0xFF008001)：
+  /// - key 通常是 mfg_id 的高 16 位：0xFF00
+  /// - value 的前 2 字节是 mfg_id 的低 16 位：0x8001 (小端序: 01 80)
+  /// - value 接下来 4 字节是 pid：0x80a01118 (小端序: 18 11 A0 80)
+  /// - value 最后 6 字节是 MAC 地址
+  ///
+  /// 所以完整的数据格式应该是：
+  /// - key: 0xFF00
+  /// - value: [0x01, 0x80, 0x18, 0x11, 0xA0, 0x80, ...MAC地址...]
+  ///           └─mfg_id低16位─┘ └───────pid 4字节──────┘ └─MAC 6字节─┘
   bool _isTargetDevice(ScanResult result) {
     final manufacturerData = result.advertisementData.manufacturerData;
 
@@ -105,22 +131,80 @@ class DeviceController extends GetxController {
       return false;
     }
 
-    // 检查每个 manufacturer ID
-    for (var mfgId in manufacturerData.keys) {
-      // mfg_id 是 16 位整数（0-65535）
-      // 检查是否以 0xff 开头：高字节（高8位）应该是 0xFF
-      // 即 mfg_id 应该在 0xFF00-0xFFFF 范围内
-      final highByte = (mfgId >> 8) & 0xFF;
-      if (highByte == 0xFF) {
-        // 找到目标设备，更新设备名称
-        final deviceName = result.device.name.isNotEmpty
-            ? result.device.name
-            : result.device.id.toString();
-        this.deviceName.value = deviceName;
-        return true;
+    // 打印所有广播数据
+    print('========== 扫描到设备 ==========');
+    print(
+        '设备名称: ${result.device.name.isEmpty ? result.device.id.toString() : result.device.name}');
+    print('设备ID: ${result.device.id}');
+    print('RSSI: ${result.rssi}');
+    print('Manufacturer Data:');
+
+    // 遍历所有 manufacturerData
+    for (var entry in manufacturerData.entries) {
+      final mfgIdKey = entry.key; // 16位 key
+      final data = entry.value; // 数据字节数组
+
+      print('  key: ${mfgIdKey.toRadixString(16).toUpperCase()}');
+      print('  value:${data.map((b) => b.toRadixString(16).toUpperCase()).join('')}');
+
+      // 根据协议，数据结构应该是：
+      // key = 0xFF00 (mfg_id 的高 16 位)
+      // value = [mfg_id低16位(2字节)][pid(4字节)][mac(6字节)]
+      // 小端序存储
+
+      // 方案1（主要方案）：key 是 0xFF00，数据前2字节是 mfg_id 的低16位，接下来4字节是 pid
+      if (mfgIdKey == 0xFF00 && data.length >= 6) {
+        // 提取 mfg_id 的低 16 位（小端序：data[0] 是低字节，data[1] 是高字节）
+        final mfgIdLow = data[0] | (data[1] << 8);
+
+        // 组合完整的 mfg_id：高16位(0xFF00) + 低16位
+        final fullMfgId = (mfgIdKey << 16) | mfgIdLow;
+
+        // 解析 pid（从索引2开始，4字节，小端序）
+        final pid =
+            data[2] | (data[3] << 8) | (data[4] << 16) | (data[5] << 24);
+
+        print(
+            '  mfg_id 低16位: 0x${mfgIdLow.toRadixString(16).toUpperCase().padLeft(4, '0')}');
+        print(
+            '  组合后的 mfg_id: 0x${fullMfgId.toRadixString(16).toUpperCase().padLeft(8, '0')}');
+        print(
+            '  解析 pid: 0x${pid.toRadixString(16).toUpperCase().padLeft(8, '0')}');
+
+        // 检查是否匹配目标设备
+        if (fullMfgId == 0xFF008001 && pid == 0x80a01118) {
+          print('  ✓ 找到目标设备！mfg_id=0xFF008001, pid=0x80a01118');
+
+          // 如果数据长度 >= 12，还可以提取 MAC 地址
+          if (data.length >= 12) {
+            final mac = data.sublist(6, 12);
+            print(
+                '  MAC地址: ${mac.map((b) => b.toRadixString(16).toUpperCase().padLeft(2, '0')).join(':')}');
+          }
+
+          // 找到目标设备，更新设备名称
+          final deviceName = result.device.name.isNotEmpty
+              ? result.device.name
+              : result.device.id.toString();
+          this.deviceName.value = deviceName;
+          return true;
+        }
       }
     }
 
+    // 如果通过 mfg_id 和 pid 找不到目标设备，则检查设备名称
+    // 如果设备名称以 "K11-18" 开头，也认为该设备是目标设备
+    final deviceName = result.device.name.isNotEmpty
+        ? result.device.name
+        : result.device.id.toString();
+
+    if (deviceName.startsWith('K11-18')) {
+      print('  ✓ 通过设备名称找到目标设备！设备名称: $deviceName');
+      this.deviceName.value = deviceName;
+      return true;
+    }
+
+    print('================================');
     return false;
   }
 
@@ -136,7 +220,7 @@ class DeviceController extends GetxController {
       });
 
       // 连接设备
-      await BleManager.connect(device);
+      await device.connect();
     } catch (e) {
       Get.snackbar('连接失败', '无法连接到设备: $e');
       _connectedDevice = null;
@@ -154,11 +238,12 @@ class DeviceController extends GetxController {
         break;
       case BluetoothDeviceState.disconnected:
         isConnected.value = false;
-        _connectedDevice = null;
-        _bleCommunication?.dispose();
-        _bleCommunication = null;
-        // 断开后重新开始扫描
-        _startScanning();
+        _connectedDevice?.connect();
+        // _connectedDevice = null;
+        // _bleCommunication?.dispose();
+        // _bleCommunication = null;
+        // // 断开后重新开始扫描
+        // _startScanning();
         break;
       case BluetoothDeviceState.connecting:
       case BluetoothDeviceState.disconnecting:
@@ -282,7 +367,7 @@ class DeviceController extends GetxController {
   /// 检查已连接的设备
   Future<void> _checkConnectedDevices() async {
     try {
-      final connectedDevices = await BleManager.getConnectedDevices();
+      final connectedDevices = await FlutterBlue.instance.connectedDevices;
       if (connectedDevices.isNotEmpty) {
         // 检查已连接的设备是否是目标设备
         for (var device in connectedDevices) {
@@ -330,7 +415,7 @@ class DeviceController extends GetxController {
   /// 断开连接
   Future<void> disconnect() async {
     if (_connectedDevice != null) {
-      await BleManager.disconnect(_connectedDevice!);
+      await _connectedDevice?.disconnect();
       _connectedDevice = null;
       isConnected.value = false;
     }
