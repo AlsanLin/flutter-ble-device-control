@@ -94,6 +94,7 @@ class BleCommunication {
 
   /// 处理通知数据
   void _handleNotifyData(List<int> data) {
+    print("收到通知数据：$data");
     // 解析回复数据包
     final response = BleProtocol.parseReplyPacket(data);
     if (response == null) {

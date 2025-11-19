@@ -183,3 +183,7 @@ step2: 将[随机数R] 异或 [41 49 4F 54],得到[数组X]
 step3: 将[数组X] 使用特殊CRC32 计算得到数组 [认证数据A],
 step4: 返回[认证数据A]
 ```
+
+
+### mac烧录方式：
+python3 kings_wch_isp.py -p /dev/cu.usbmodem50547BE80D932 --baudratetry 2000000 -c /Users/l3/Git/k1118/requirementUpdate/测试固件_20251116/all_for_mp_k11_18_1119_disbale_dcdc.hex

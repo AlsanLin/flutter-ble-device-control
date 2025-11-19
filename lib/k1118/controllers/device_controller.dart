@@ -84,12 +84,13 @@ class DeviceController extends GetxController {
     FlutterBlue.instance.startScan();
 
     // 监听扫描结果
-    _scanSubscription = FlutterBlue.instance.scanResults.listen((scanResults) {
+    _scanSubscription = FlutterBlue.instance.scanResults.listen((scanResults) async {
       for (var result in scanResults) {
         // 检查 manufacturerData 中的 mfg_id
         if (_isTargetDevice(result)) {
           // 找到目标设备，停止扫描并连接
           FlutterBlue.instance.stopScan();
+          await Future.delayed(Duration(milliseconds: 2000));
           _connectToDevice(result.device);
           break;
         }
@@ -142,54 +143,22 @@ class DeviceController extends GetxController {
 
     // 遍历所有 manufacturerData
     for (var entry in manufacturerData.entries) {
-      final mfgIdKey = entry.key; // 16位 key
-      final data = entry.value; // 数据字节数组
+      final mfgIdKey = entry.key.toRadixString(16).toUpperCase(); // 16位 key
+      final data = entry.value.map((b) => b.toRadixString(16).toUpperCase()).join(''); // 数据字节数组
 
-      print('  key: ${mfgIdKey.toRadixString(16).toUpperCase()}');
-      print('  value:${data.map((b) => b.toRadixString(16).toUpperCase()).join('')}');
-
-      // 根据协议，数据结构应该是：
-      // key = 0xFF00 (mfg_id 的高 16 位)
-      // value = [mfg_id低16位(2字节)][pid(4字节)][mac(6字节)]
-      // 小端序存储
+      print('  key: ${mfgIdKey}');
+      print('  value:${data}');
 
       // 方案1（主要方案）：key 是 0xFF00，数据前2字节是 mfg_id 的低16位，接下来4字节是 pid
-      if (mfgIdKey == 0xFF00 && data.length >= 6) {
-        // 提取 mfg_id 的低 16 位（小端序：data[0] 是低字节，data[1] 是高字节）
-        final mfgIdLow = data[0] | (data[1] << 8);
-
-        // 组合完整的 mfg_id：高16位(0xFF00) + 低16位
-        final fullMfgId = (mfgIdKey << 16) | mfgIdLow;
-
-        // 解析 pid（从索引2开始，4字节，小端序）
-        final pid =
-            data[2] | (data[3] << 8) | (data[4] << 16) | (data[5] << 24);
-
-        print(
-            '  mfg_id 低16位: 0x${mfgIdLow.toRadixString(16).toUpperCase().padLeft(4, '0')}');
-        print(
-            '  组合后的 mfg_id: 0x${fullMfgId.toRadixString(16).toUpperCase().padLeft(8, '0')}');
-        print(
-            '  解析 pid: 0x${pid.toRadixString(16).toUpperCase().padLeft(8, '0')}');
-
-        // 检查是否匹配目标设备
-        if (fullMfgId == 0xFF008001 && pid == 0x80a01118) {
-          print('  ✓ 找到目标设备！mfg_id=0xFF008001, pid=0x80a01118');
-
-          // 如果数据长度 >= 12，还可以提取 MAC 地址
-          if (data.length >= 12) {
-            final mac = data.sublist(6, 12);
-            print(
-                '  MAC地址: ${mac.map((b) => b.toRadixString(16).toUpperCase().padLeft(2, '0')).join(':')}');
-          }
+      if (mfgIdKey == '8001' && data.contains("1811A080")) {
 
           // 找到目标设备，更新设备名称
           final deviceName = result.device.name.isNotEmpty
               ? result.device.name
               : result.device.id.toString();
           this.deviceName.value = deviceName;
+          print('  ✓ 通过pid找到目标设备！设备名称: $deviceName');
           return true;
-        }
       }
     }
 
@@ -234,11 +203,17 @@ class DeviceController extends GetxController {
     print('设备连接状态: $state');
     switch (state) {
       case BluetoothDeviceState.connected:
+        if(isConnected.value){
+          return;
+        }
         isConnected.value = true;
         // 连接成功后初始化通信并获取温度
         _initializeCommunication();
         break;
       case BluetoothDeviceState.disconnected:
+        if(!isConnected.value){
+          return;
+        }
         isConnected.value = false;
         _connectedDevice?.connect();
         // _connectedDevice = null;
@@ -259,6 +234,7 @@ class DeviceController extends GetxController {
     if (_connectedDevice == null) return;
 
     try {
+      await Future.delayed(Duration(milliseconds: 2000));
       // 创建通信实例
       _bleCommunication = BleCommunication();
 
@@ -298,10 +274,10 @@ class DeviceController extends GetxController {
           Get.snackbar('错误', '获取温度异常: $e');
         }
       });
-
+      await Future.delayed(Duration(milliseconds: 2000));
       // 获取当前温度并设置模式
       await _getTemperatureAndSetMode();
-
+      await Future.delayed(Duration(milliseconds: 2000));
       // 获取所有档位的定时信息
       await _getAllGearsTimer();
     } catch (e) {
