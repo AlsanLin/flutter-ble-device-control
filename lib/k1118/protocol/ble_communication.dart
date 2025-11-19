@@ -56,7 +56,7 @@ class BleCommunication {
       }
 
       if (targetService == null) {
-        // TODO: 处理Service未找到的情况
+        print("没有找到目标服务");
         return false;
       }
 
@@ -73,7 +73,7 @@ class BleCommunication {
       }
 
       if (_writeCharacteristic == null || _notifyCharacteristic == null) {
-        // TODO: 处理Characteristic未找到的情况
+        print("没有找到目标特征");
         return false;
       }
 
@@ -87,7 +87,7 @@ class BleCommunication {
 
       return true;
     } catch (e) {
-      // TODO: 处理初始化错误
+      print(e);
       return false;
     }
   }
@@ -97,7 +97,7 @@ class BleCommunication {
     // 解析回复数据包
     final response = BleProtocol.parseReplyPacket(data);
     if (response == null) {
-      // TODO: 处理数据包解析失败
+      print("通知数据为空");
       return;
     }
 
@@ -209,8 +209,8 @@ class BleCommunication {
   /// [temperature] 温度值（单位：0.1摄氏度），范围：600-1200
   ///
   /// 返回回复数据
-  Future<BleResponse?> setTemperature(int temperature) async {
-    return sendCommand(
+  Future<void> setTemperature(int temperature) async {
+    sendCommandWithoutResponse(
       BleCommand.tempLevelSet.value,
       data: [
         temperature & 0xFF,
@@ -222,8 +222,8 @@ class BleCommunication {
   /// 获取温度
   ///
   /// 返回回复数据
-  Future<BleResponse?> getTemperature() async {
-    return sendCommand(BleCommand.tempLevelGet.value);
+  Future<void> getTemperature() async {
+    sendCommandWithoutResponse(BleCommand.tempLevelGet.value);
   }
 
   /// 设置定时
@@ -231,8 +231,8 @@ class BleCommunication {
   /// [seconds] 定时时长（单位：秒），范围：3600-86400
   ///
   /// 返回回复数据
-  Future<BleResponse?> setTimer(int seconds) async {
-    return sendCommand(
+  Future<void> setTimer(int seconds) async {
+    sendCommandWithoutResponse(
       BleCommand.timeGapSet.value,
       data: [
         seconds & 0xFF,
@@ -249,16 +249,16 @@ class BleCommunication {
   /// 如果不指定档位，返回当前档位的定时
   ///
   /// 返回回复数据
-  Future<BleResponse?> getTimer({int? gearNumber}) async {
+  Future<void> getTimer({int? gearNumber}) async {
     // TODO: 根据实际协议确认如何指定档位
     // 如果协议支持在获取定时命令中指定档位，需要在数据中包含档位编号
     // 如果协议不支持，可能需要通过其他方式获取，或者定时是全局的
-    List<int>? data;
-    if (gearNumber != null) {
-      // 假设档位编号作为数据发送
-      data = [gearNumber & 0xFF];
-    }
-    return sendCommand(BleCommand.timeGapGet.value, data: data);
+    // List<int>? data;
+    // if (gearNumber != null) {
+    //   // 假设档位编号作为数据发送
+    //   data = [gearNumber & 0xFF];
+    // }
+    sendCommandWithoutResponse(BleCommand.timeGapGet.value);
   }
 
   /// 设置工作模式
@@ -267,8 +267,8 @@ class BleCommunication {
   /// [gear] 档位：0=正常/提神, 1=强力/安眠
   ///
   /// 返回回复数据
-  Future<BleResponse?> setWorkMode(int mode, int gear) async {
-    return sendCommand(
+  Future<void> setWorkMode(int mode, int gear) async {
+    sendCommandWithoutResponse(
       BleCommand.workSet.value,
       data: [mode & 0xFF, gear & 0xFF],
     );
@@ -277,8 +277,8 @@ class BleCommunication {
   /// 获取工作模式
   ///
   /// 返回回复数据
-  Future<BleResponse?> getWorkMode() async {
-    return sendCommand(BleCommand.workGet.value);
+  Future<void> getWorkMode() async {
+      sendCommandWithoutResponse(BleCommand.workGet.value);
   }
 
   /// APP鉴权
@@ -286,11 +286,11 @@ class BleCommunication {
   /// [randomData] 8字节随机数
   ///
   /// 返回回复数据
-  Future<BleResponse?> appAuth(List<int> randomData) async {
+  Future<void> appAuth(List<int> randomData) async {
     if (randomData.length != 8) {
       throw ArgumentError('随机数必须是8字节');
     }
-    return sendCommand(
+    sendCommandWithoutResponse(
       BleCommand.appAuth.value,
       data: randomData,
     );
@@ -301,11 +301,11 @@ class BleCommunication {
   /// [authData] 8字节鉴权数据
   ///
   /// 返回回复数据
-  Future<BleResponse?> mcuAuth(List<int> authData) async {
+  Future<void> mcuAuth(List<int> authData) async {
     if (authData.length != 8) {
       throw ArgumentError('鉴权数据必须是8字节');
     }
-    return sendCommand(
+    sendCommandWithoutResponse(
       BleCommand.mcuAuth.value,
       data: authData,
     );

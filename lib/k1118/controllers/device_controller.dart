@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../models/gear_model.dart';
 import '../models/mode_model.dart';
 import '../protocol/ble_communication.dart';
+import '../protocol/ble_protocol.dart';
 
 /// 设备控制器 - 管理设备连接状态、模式选择和档位控制
 class DeviceController extends GetxController {
@@ -230,6 +231,7 @@ class DeviceController extends GetxController {
 
   /// 更新连接状态
   void _updateConnectionState(BluetoothDeviceState state) {
+    print('设备连接状态: $state');
     switch (state) {
       case BluetoothDeviceState.connected:
         isConnected.value = true;
@@ -268,6 +270,35 @@ class DeviceController extends GetxController {
         return;
       }
 
+      //notify通知
+      _bleCommunication?.responseStream.listen((response) {
+        try {
+          if (!response.isSuccess) {
+            Get.snackbar('提示', '数据错误${response.err}');
+            return;
+          }
+
+          if(response.cmd == BleCommand.tempLevelGet) {
+            // 解析温度值（小端序，单位：0.1°C）
+            if (response.data.length < 2) {
+              return;
+            }
+            final temperature = response.data[0] | (response.data[1] << 8);
+
+            // 根据温度设置模式和子模式
+            _setModeByTemperature(temperature);
+          }else if(response.cmd == BleCommand.timeGapGet){
+            // 解析定时
+
+          }else if(response.cmd == BleCommand.workGet){
+            // 解析工作模式
+          }
+        } catch (e) {
+          // TODO: 处理获取温度异常
+          Get.snackbar('错误', '获取温度异常: $e');
+        }
+      });
+
       // 获取当前温度并设置模式
       await _getTemperatureAndSetMode();
 
@@ -285,21 +316,7 @@ class DeviceController extends GetxController {
 
     try {
       // 获取温度
-      final response = await _bleCommunication!.getTemperature();
-      if (response == null || !response.isSuccess) {
-        // TODO: 处理获取温度失败
-        Get.snackbar('提示', '获取温度失败');
-        return;
-      }
-
-      // 解析温度值（小端序，单位：0.1°C）
-      if (response.data.length < 2) {
-        return;
-      }
-      final temperature = response.data[0] | (response.data[1] << 8);
-
-      // 根据温度设置模式和子模式
-      _setModeByTemperature(temperature);
+      await _bleCommunication!.getTemperature();
     } catch (e) {
       // TODO: 处理获取温度异常
       Get.snackbar('错误', '获取温度异常: $e');
@@ -331,7 +348,7 @@ class DeviceController extends GetxController {
         subMode = MosquitoSubMode.strong;
       } else {
         // 超出范围，默认正常驱蚊
-        subMode = MosquitoSubMode.normal;
+        subMode = MosquitoSubMode.strong;
       }
 
       currentMode.value = ModeModel(
@@ -503,11 +520,7 @@ class DeviceController extends GetxController {
     // 发送温度设置指令
     if (_bleCommunication != null) {
       try {
-        final response = await _bleCommunication!.setTemperature(temperature);
-        if (response == null || !response.isSuccess) {
-          // TODO: 处理设置温度失败
-          Get.snackbar('提示', '设置温度失败');
-        }
+        _bleCommunication!.setTemperature(temperature);
       } catch (e) {
         // TODO: 处理设置温度异常
         Get.snackbar('错误', '设置温度异常: $e');
@@ -571,29 +584,44 @@ class DeviceController extends GetxController {
       // 方案3：如果定时是全局的，获取一次即可
 
       // 先尝试获取一次，检查返回数据长度
-      final testResponse = await _bleCommunication!.getTimer();
-      if (testResponse != null && testResponse.isSuccess) {
-        if (testResponse.data.length >= 12) {
-          // 返回数据包含所有档位的定时，一次性解析
-          _parseAllGearsTimer(testResponse.data);
-        } else if (testResponse.data.length >= 4) {
-          // 返回单个档位的定时，需要依次获取每个档位
-          // 获取绿档定时（档位1）
-          await _getGearTimer(1);
+      // final testResponse = await _bleCommunication!.getTimer();
+      // if (testResponse != null && testResponse.isSuccess) {
+      //   if (testResponse.data.length >= 12) {
+      //     // 返回数据包含所有档位的定时，一次性解析
+      //     _parseAllGearsTimer(testResponse.data);
+      //   } else if (testResponse.data.length >= 4) {
+      //     // 返回单个档位的定时，需要依次获取每个档位
+      //     // 获取绿档定时（档位1）
+      //     await _getGearTimer(1);
+      //
+      //     // 等待一段时间，避免命令发送过快
+      //     await Future.delayed(const Duration(milliseconds: 200));
+      //
+      //     // 获取黄档定时（档位2）
+      //     await _getGearTimer(2);
+      //
+      //     // 等待一段时间
+      //     await Future.delayed(const Duration(milliseconds: 200));
+      //
+      //     // 获取白档定时（档位3）
+      //     await _getGearTimer(3);
+      //   }
+      // }
+      // 返回单个档位的定时，需要依次获取每个档位
+      // 获取绿档定时（档位1）
+      await _getGearTimer(1);
 
-          // 等待一段时间，避免命令发送过快
-          await Future.delayed(const Duration(milliseconds: 200));
+      // 等待一段时间，避免命令发送过快
+      await Future.delayed(const Duration(milliseconds: 200));
 
-          // 获取黄档定时（档位2）
-          await _getGearTimer(2);
+      // 获取黄档定时（档位2）
+      await _getGearTimer(2);
 
-          // 等待一段时间
-          await Future.delayed(const Duration(milliseconds: 200));
+      // 等待一段时间
+      await Future.delayed(const Duration(milliseconds: 200));
 
-          // 获取白档定时（档位3）
-          await _getGearTimer(3);
-        }
-      }
+      // 获取白档定时（档位3）
+      await _getGearTimer(3);
     } catch (e) {
       // TODO: 处理获取定时异常
       // 不显示错误提示，避免干扰用户
@@ -651,57 +679,8 @@ class DeviceController extends GetxController {
       // 方案3：如果定时是全局的，所有档位共享一个定时值
 
       // 当前实现：假设可以通过档位编号获取对应档位的定时
-      final response =
-          await _bleCommunication!.getTimer(gearNumber: gearNumber);
-      if (response == null || !response.isSuccess) {
-        // TODO: 处理获取定时失败
-        return;
-      }
+       await _bleCommunication!.getTimer(gearNumber: gearNumber);
 
-      // 解析定时值
-      // TODO: 确认返回数据格式
-      // 如果返回单个档位的定时：4字节（秒）
-      // 如果返回所有档位的定时：12字节（3个档位×4字节），需要根据gearNumber解析对应位置
-
-      if (response.data.length >= 4) {
-        // 解析定时值（小端序，单位：秒）
-        final seconds = response.data[0] |
-            (response.data[1] << 8) |
-            (response.data[2] << 16) |
-            (response.data[3] << 24);
-
-        // 转换为小时
-        final hours = seconds ~/ 3600;
-
-        // 更新对应档位的定时
-        for (int i = 0; i < gears.length; i++) {
-          if (gears[i].number == gearNumber) {
-            gears[i] = gears[i].copyWith(timerHours: hours);
-            break;
-          }
-        }
-      } else if (response.data.length >= 12) {
-        // TODO: 如果返回所有档位的定时数据（12字节）
-        // 假设格式：[绿档4字节][黄档4字节][白档4字节]
-        final gearIndex = gearNumber - 1; // 转换为索引（0, 1, 2）
-        final offset = gearIndex * 4;
-
-        if (offset + 4 <= response.data.length) {
-          final seconds = response.data[offset] |
-              (response.data[offset + 1] << 8) |
-              (response.data[offset + 2] << 16) |
-              (response.data[offset + 3] << 24);
-
-          final hours = seconds ~/ 3600;
-
-          for (int i = 0; i < gears.length; i++) {
-            if (gears[i].number == gearNumber) {
-              gears[i] = gears[i].copyWith(timerHours: hours);
-              break;
-            }
-          }
-        }
-      }
     } catch (e) {
       // TODO: 处理获取定时异常
       // 不显示错误提示，避免多次弹窗
