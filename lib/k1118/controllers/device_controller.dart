@@ -236,7 +236,7 @@ class DeviceController extends GetxController {
     if (_connectedDevice == null) return;
 
     try {
-      await Future.delayed(Duration(milliseconds: 2000));
+      await Future.delayed(Duration(milliseconds: 1000));
       // 创建通信实例
       _bleCommunication = BleCommunication();
 
@@ -287,15 +287,29 @@ class DeviceController extends GetxController {
           Get.snackbar('错误', '获取温度异常: $e');
         }
       });
-      await Future.delayed(Duration(milliseconds: 2000));
+      await Future.delayed(Duration(milliseconds: 1000));
       // 获取当前温度并设置模式
       await _getTemperatureAndSetMode();
-      await Future.delayed(Duration(milliseconds: 2000));
+      await Future.delayed(Duration(milliseconds: 1000));
       // 获取所有档位的定时信息
       await _getAllGearsTimer();
+      await Future.delayed(Duration(milliseconds: 1000));
+      // 获取当前工作模式
+      await _getWorkMode();
     } catch (e) {
       // TODO: 处理初始化错误
       Get.snackbar('错误', '通信初始化异常: $e');
+    }
+  }
+
+  Future<void> _getWorkMode() async {
+    if (_bleCommunication == null) return;
+
+    try {
+      // 获取工作模式
+      await _bleCommunication!.getWorkMode();
+    } catch (e) {
+      Get.snackbar('错误', '获取工作模式异常: $e');
     }
   }
 
@@ -674,6 +688,8 @@ class DeviceController extends GetxController {
       // 不显示错误提示，避免多次弹窗
     }
   }
+
+
 
   /// 打开设置页面
   void openSettings() {
