@@ -249,24 +249,24 @@ class DeviceController extends GetxController {
       //notify通知
       _bleCommunication?.responseStream.listen((response) {
         try {
-          if (!response.isSuccess) {
-            Get.snackbar('提示', '数据错误${response.err}');
-            return;
-          }
+          // if (!response.isSuccess) {
+          //   Get.snackbar('提示', '数据错误${response.err}');
+          //   return;
+          // }
 
-          if(response.cmd == BleCommand.tempLevelGet) {
+          if(response.cmd == BleCommand.tempLevelGet.value) {
             // 解析温度值（小端序，单位：0.1°C）
             if (response.data.length < 2) {
               return;
             }
             final temperature = response.data[0] | (response.data[1] << 8);
-
+            print('当前温度: ${temperature / 10}°C');
             // 根据温度设置模式和子模式
             _setModeByTemperature(temperature);
-          }else if(response.cmd == BleCommand.timeGapGet){
+          }else if(response.cmd == BleCommand.timeGapGet.value){
             // 解析定时
 
-          }else if(response.cmd == BleCommand.workGet){
+          }else if(response.cmd == BleCommand.workGet.value){
             // 解析工作模式
           }
         } catch (e) {
