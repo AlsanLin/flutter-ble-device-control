@@ -567,11 +567,34 @@ class DeviceController extends GetxController {
   }
 
   /// 修改档位定时
-  void updateGearTimer(int gearNumber, int hours) {
+  ///
+  /// [gearNumber] 档位编号（1=绿档, 2=黄档, 3=白档）
+  /// [hours] 定时小时数
+  ///
+  /// 该方法会同时更新本地状态和发送到设备
+  Future<void> updateGearTimer(int gearNumber, int hours) async {
+    // 更新本地状态
     for (int i = 0; i < gears.length; i++) {
       if (gears[i].number == gearNumber) {
         gears[i] = gears[i].copyWith(timerHours: hours);
         break;
+      }
+    }
+
+    // 如果已连接设备，发送定时设置到设备
+    if (_bleCommunication != null && isConnected.value) {
+      try {
+        // 将档位编号转换为协议层编号（1->0, 2->1, 3->2）
+        final protocolGearNumber = gearNumber - 1;
+        // 将小时转换为秒
+        final seconds = hours * 3600;
+        // 发送定时设置命令
+        await _bleCommunication!
+            .setTimer(seconds, gearNumber: protocolGearNumber);
+        print('档位$gearNumber定时已发送到设备: ${hours}小时 (${seconds}秒)');
+      } catch (e) {
+        // TODO: 处理设置定时异常
+        Get.snackbar('错误', '设置定时失败: $e');
       }
     }
   }
@@ -688,8 +711,6 @@ class DeviceController extends GetxController {
       // 不显示错误提示，避免多次弹窗
     }
   }
-
-
 
   /// 打开设置页面
   void openSettings() {

@@ -94,7 +94,8 @@ class BleCommunication {
 
   /// 处理通知数据
   void _handleNotifyData(List<int> data) {
-    print("收到通知数据：${data.map((b) => b.toRadixString(16).toUpperCase()).join(' ')}");
+    print(
+        "收到通知数据：${data.map((b) => b.toRadixString(16).toUpperCase()).join(' ')}");
     // 解析回复数据包
     final response = BleProtocol.parseReplyPacket(data);
     if (response == null) {
@@ -102,7 +103,8 @@ class BleCommunication {
       return;
     }
 
-    print("解析response cmd：${response.cmd.toRadixString(16)}, err： ${response.err.toRadixString(16)}, data： ${response.data.map((e) => e.toRadixString(16)).join(' ')}");
+    print(
+        "解析response cmd：${response.cmd.toRadixString(16)}, err： ${response.err.toRadixString(16)}, data： ${response.data.map((e) => e.toRadixString(16)).join(' ')}");
 
     // 查找对应的Completer
     final completer = _responseCompleters.remove(response.cmd);
@@ -178,7 +180,8 @@ class BleCommunication {
 
     try {
       final packet = BleProtocol.buildSendPacket(cmd, data: data);
-      print("发送数据：${packet.map((b) => b.toRadixString(16).toUpperCase()).join(' ')}");
+      print(
+          "发送数据：${packet.map((b) => b.toRadixString(16).toUpperCase()).join(' ')}");
       await _writeCharacteristic!.write(
         packet,
         withoutResponse: true,
@@ -233,23 +236,36 @@ class BleCommunication {
   /// 设置定时
   ///
   /// [seconds] 定时时长（单位：秒），范围：3600-86400
+  /// [gearNumber] 档位编号（可选，0=绿档, 1=黄档, 2=白档）
+  /// 如果不指定档位，设置当前档位的定时
   ///
   /// 返回回复数据
-  Future<void> setTimer(int seconds) async {
+  Future<void> setTimer(int seconds, {int? gearNumber}) async {
+    // 构建数据：如果指定了档位，档位编号放在最前面，然后是定时秒数（4字节）
+    final List<int> data = [];
+
+    if (gearNumber != null) {
+      // 档位编号（1字节）
+      data.add(gearNumber & 0xFF);
+    }
+
+    // 定时秒数（4字节，小端序）
+    data.addAll([
+      seconds & 0xFF,
+      (seconds >> 8) & 0xFF,
+      (seconds >> 16) & 0xFF,
+      (seconds >> 24) & 0xFF,
+    ]);
+
     sendCommandWithoutResponse(
       BleCommand.timeGapSet.value,
-      data: [
-        seconds & 0xFF,
-        (seconds >> 8) & 0xFF,
-        (seconds >> 16) & 0xFF,
-        (seconds >> 24) & 0xFF,
-      ],
+      data: data,
     );
   }
 
   /// 获取定时
   ///
-  /// [gearNumber] 档位编号（可选，1=绿档, 2=黄档, 3=白档）
+  /// [gearNumber] 档位编号（可选，0=绿档, 1=黄档, 2=白档）
   /// 如果不指定档位，返回当前档位的定时
   ///
   /// 返回回复数据
@@ -281,7 +297,7 @@ class BleCommunication {
   ///
   /// 返回回复数据
   Future<void> getWorkMode() async {
-      sendCommandWithoutResponse(BleCommand.workGet.value);
+    sendCommandWithoutResponse(BleCommand.workGet.value);
   }
 
   /// APP鉴权

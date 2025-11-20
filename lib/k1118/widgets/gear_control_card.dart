@@ -100,11 +100,10 @@ class GearControlCard extends StatelessWidget {
         initialHours: currentHours,
         minHours: minHours,
         maxHours: maxHours,
-        onConfirm: (hours) {
-          // 回调函数，供后续使用
-          controller.updateGearTimer(gear.number, hours);
+        onConfirm: (hours) async {
+          // 更新档位定时（会同时更新本地状态和发送到设备）
+          await controller.updateGearTimer(gear.number, hours);
           Get.snackbar('提示', '定时已修改为${hours}小时');
-          // 可以在这里添加其他业务逻辑
         },
       ),
     );
