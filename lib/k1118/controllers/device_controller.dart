@@ -84,7 +84,8 @@ class DeviceController extends GetxController {
     FlutterBlue.instance.startScan();
 
     // 监听扫描结果
-    _scanSubscription = FlutterBlue.instance.scanResults.listen((scanResults) async {
+    _scanSubscription =
+        FlutterBlue.instance.scanResults.listen((scanResults) async {
       for (var result in scanResults) {
         // 检查 manufacturerData 中的 mfg_id
         if (_isTargetDevice(result)) {
@@ -144,21 +145,22 @@ class DeviceController extends GetxController {
     // 遍历所有 manufacturerData
     for (var entry in manufacturerData.entries) {
       final mfgIdKey = entry.key.toRadixString(16).toUpperCase(); // 16位 key
-      final data = entry.value.map((b) => b.toRadixString(16).toUpperCase()).join(''); // 数据字节数组
+      final data = entry.value
+          .map((b) => b.toRadixString(16).toUpperCase())
+          .join(''); // 数据字节数组
 
       print('  key: ${mfgIdKey}');
       print('  value:${data}');
 
       // 方案1（主要方案）：key 是 0xFF00，数据前2字节是 mfg_id 的低16位，接下来4字节是 pid
       if (mfgIdKey == '8001' && data.contains("1811A080")) {
-
-          // 找到目标设备，更新设备名称
-          final deviceName = result.device.name.isNotEmpty
-              ? result.device.name
-              : result.device.id.toString();
-          this.deviceName.value = deviceName;
-          print('  ✓ 通过pid找到目标设备！设备名称: $deviceName');
-          return true;
+        // 找到目标设备，更新设备名称
+        final deviceName = result.device.name.isNotEmpty
+            ? result.device.name
+            : result.device.id.toString();
+        this.deviceName.value = deviceName;
+        print('  ✓ 通过pid找到目标设备！设备名称: $deviceName');
+        return true;
       }
     }
 
@@ -203,7 +205,7 @@ class DeviceController extends GetxController {
     print('设备连接状态: $state');
     switch (state) {
       case BluetoothDeviceState.connected:
-        if(isConnected.value){
+        if (isConnected.value) {
           return;
         }
         isConnected.value = true;
@@ -211,7 +213,7 @@ class DeviceController extends GetxController {
         _initializeCommunication();
         break;
       case BluetoothDeviceState.disconnected:
-        if(!isConnected.value){
+        if (!isConnected.value) {
           return;
         }
         isConnected.value = false;
@@ -254,7 +256,7 @@ class DeviceController extends GetxController {
           //   return;
           // }
 
-          if(response.cmd == BleCommand.tempLevelGet.value) {
+          if (response.cmd == BleCommand.tempLevelGet.value) {
             // 解析温度值（小端序，单位：0.1°C）
             if (response.data.length < 2) {
               return;
@@ -263,15 +265,21 @@ class DeviceController extends GetxController {
             print('当前温度: ${temperature / 10}°C');
             // 根据温度设置模式和子模式
             _setModeByTemperature(temperature);
-          }else if(response.cmd == BleCommand.timeGapGet.value){
+          } else if (response.cmd == BleCommand.timeGapGet.value) {
             // 解析定时
             if (response.data.length < 2) {
               return;
             }
             final timeGap = response.data[0] | (response.data[1] << 8);
             print('当前定时: ${timeGap}秒');
-            // _setTimeGap(response.err, timeGap);
-          }else if(response.cmd == BleCommand.workGet.value){
+            // 根据response.err值确定档位：0=绿档，1=黄档，2=白档
+            if (response.err >= 0 && response.err <= 2) {
+              final gearNumber = response.err + 1; // 转换为档位编号：0->1, 1->2, 2->3
+              final hours = timeGap ~/ 3600; // 将秒数转换为小时数
+              _updateGearTimer(gearNumber, hours);
+              print('档位$gearNumber定时已更新: ${hours}小时');
+            }
+          } else if (response.cmd == BleCommand.workGet.value) {
             // 解析工作模式
           }
         } catch (e) {
@@ -660,8 +668,7 @@ class DeviceController extends GetxController {
       // 方案3：如果定时是全局的，所有档位共享一个定时值
 
       // 当前实现：假设可以通过档位编号获取对应档位的定时
-       await _bleCommunication!.getTimer(gearNumber: gearNumber);
-
+      await _bleCommunication!.getTimer(gearNumber: gearNumber);
     } catch (e) {
       // TODO: 处理获取定时异常
       // 不显示错误提示，避免多次弹窗

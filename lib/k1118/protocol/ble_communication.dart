@@ -102,7 +102,7 @@ class BleCommunication {
       return;
     }
 
-    print("解析data：${response.cmd.toRadixString(16)} ${response.err.toRadixString(16)} ${response.data.map((e) => e.toRadixString(16)).join(' ')}");
+    print("解析response cmd：${response.cmd.toRadixString(16)}, err： ${response.err.toRadixString(16)}, data： ${response.data.map((e) => e.toRadixString(16)).join(' ')}");
 
     // 查找对应的Completer
     final completer = _responseCompleters.remove(response.cmd);
