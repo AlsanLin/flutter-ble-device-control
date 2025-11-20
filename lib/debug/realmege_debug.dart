@@ -14,8 +14,9 @@ int count = 0;
 
 void main(){
   print('start debug');
-  List<int> randMac = [0xcd,0x7c,0x7c,0x70,0x12,0xa7];
-  String randMacStr = convertBytesEndianType(randMac, 6, EndianType.littleEndian).map((e) => e.toRadixString(16)).join(':');
+  //> [51 A1] [02] [00] [02 00] [20 03] [AD 50]
+  List<int> randMac = [0x51, 0xA1, 0x02, 0x00, 0x02, 0x00, 0x20, 0x03, 0xAD, 0x50];
+  String randMacStr = convertBytesEndianType(randMac, randMac.length, EndianType.littleEndian).map((e) => e.toRadixString(16)).join(':');
   print('随机地址为：$randMacStr');
   // delayedRecursiveCall(5, (){
   //   count ++ ;

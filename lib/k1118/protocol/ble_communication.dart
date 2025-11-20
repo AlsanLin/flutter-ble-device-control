@@ -94,13 +94,15 @@ class BleCommunication {
 
   /// 处理通知数据
   void _handleNotifyData(List<int> data) {
-    print("收到通知数据：$data");
+    print("收到通知数据：${data.map((b) => b.toRadixString(16).toUpperCase()).join('')}");
     // 解析回复数据包
     final response = BleProtocol.parseReplyPacket(data);
     if (response == null) {
       print("通知数据为空");
       return;
     }
+
+    print("解析data：$response");
 
     // 查找对应的Completer
     final completer = _responseCompleters.remove(response.cmd);
