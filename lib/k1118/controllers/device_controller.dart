@@ -265,7 +265,12 @@ class DeviceController extends GetxController {
             _setModeByTemperature(temperature);
           }else if(response.cmd == BleCommand.timeGapGet.value){
             // 解析定时
-
+            if (response.data.length < 2) {
+              return;
+            }
+            final timeGap = response.data[0] | (response.data[1] << 8);
+            print('当前定时: ${timeGap}秒');
+            // _setTimeGap(response.err, timeGap);
           }else if(response.cmd == BleCommand.workGet.value){
             // 解析工作模式
           }
@@ -585,19 +590,19 @@ class DeviceController extends GetxController {
       // }
       // 返回单个档位的定时，需要依次获取每个档位
       // 获取绿档定时（档位1）
-      await _getGearTimer(1);
+      await _getGearTimer(0);
 
       // 等待一段时间，避免命令发送过快
       await Future.delayed(const Duration(milliseconds: 200));
 
       // 获取黄档定时（档位2）
-      await _getGearTimer(2);
+      await _getGearTimer(1);
 
       // 等待一段时间
       await Future.delayed(const Duration(milliseconds: 200));
 
       // 获取白档定时（档位3）
-      await _getGearTimer(3);
+      await _getGearTimer(2);
     } catch (e) {
       // TODO: 处理获取定时异常
       // 不显示错误提示，避免干扰用户
