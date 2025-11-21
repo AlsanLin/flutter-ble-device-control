@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_blue/flutter_blue.dart';
 import 'package:get/get.dart';
+import 'package:realmega_ota/util/util.dart';
 import '../models/gear_model.dart';
 import '../models/mode_model.dart';
 import '../protocol/ble_communication.dart';
@@ -270,15 +271,14 @@ class DeviceController extends GetxController {
             if (response.data.length < 2) {
               return;
             }
-            final timeGap = response.data[0] | (response.data[1] << 8);
+            int gearNumber = response.data[0]+1;
+            List<int> timeList = response.data.sublist(1);
+
+            final timeGap = convertLittleEndianBytesToInt(timeList);
             print('当前定时: ${timeGap}秒');
-            // 根据response.err值确定档位：0=绿档，1=黄档，2=白档
-            if (response.err >= 0 && response.err <= 2) {
-              final gearNumber = response.err + 1; // 转换为档位编号：0->1, 1->2, 2->3
-              final hours = timeGap ~/ 3600; // 将秒数转换为小时数
-              _updateGearTimer(gearNumber, hours);
-              print('档位$gearNumber定时已更新: ${hours}小时');
-            }
+            final hours = timeGap ~/ 3600; // 将秒数转换为小时数
+            _updateGearTimer(gearNumber, hours);
+            print('档位$gearNumber定时已更新: ${hours}小时');
           } else if (response.cmd == BleCommand.workGet.value) {
             // 解析工作模式
           }
@@ -300,6 +300,15 @@ class DeviceController extends GetxController {
       // TODO: 处理初始化错误
       Get.snackbar('错误', '通信初始化异常: $e');
     }
+  }
+
+  // 将小端模式的字节列表转换为32位整数
+  int convertLittleEndianBytesToInt(List<int> bytes) {
+    int result = 0;
+    for (int i = 0; i < bytes.length && i < 4; i++) {
+      result |= (bytes[i] & 0xFF) << (8 * i);
+    }
+    return result;
   }
 
   Future<void> _getWorkMode() async {
