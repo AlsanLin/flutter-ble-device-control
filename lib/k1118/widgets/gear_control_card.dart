@@ -148,7 +148,7 @@ class _GearItem extends StatelessWidget {
       case 'yellow':
         return const Color(0xFFFFF9C4);
       case 'white':
-        return Colors.white;
+        return Colors.grey.shade50;
       default:
         return Colors.grey.shade50;
     }
