@@ -271,7 +271,7 @@ class DeviceController extends GetxController {
             if (response.data.length < 2) {
               return;
             }
-            int gearNumber = response.data[0]+1;
+            int gearNumber = response.data[0] + 1;
             List<int> timeList = response.data.sublist(1);
 
             final timeGap = convertLittleEndianBytesToInt(timeList);
@@ -281,6 +281,29 @@ class DeviceController extends GetxController {
             print('档位$gearNumber定时已更新: ${hours}小时');
           } else if (response.cmd == BleCommand.workGet.value) {
             // 解析工作模式
+            if (response.data.length < 2) {
+              return;
+            }
+
+            final gearSwitch = response.data[0]; // 档位开关：0=关，1=开
+            final gearNumber = response.data[1]; // 档位：0=绿档，1=黄档，2=白档
+
+            print('工作模式 - 档位开关: $gearSwitch, 档位: $gearNumber');
+
+            if (gearSwitch == 1) {
+              // 开关为开，选中对应的档位（协议层0,1,2转换为应用层1,2,3）
+              final appGearNumber = gearNumber + 1;
+              if (appGearNumber >= 1 && appGearNumber <= 3) {
+                selectGear(appGearNumber);
+                print('档位$appGearNumber已选中');
+              }
+            } else {
+              // 开关为关，取消所有档位的选中状态
+              for (int i = 0; i < gears.length; i++) {
+                gears[i] = gears[i].copyWith(isSelected: false);
+              }
+              print('所有档位已取消选中');
+            }
           }
         } catch (e) {
           // TODO: 处理获取温度异常
