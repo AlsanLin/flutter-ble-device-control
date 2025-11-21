@@ -598,6 +598,37 @@ class DeviceController extends GetxController {
     }
   }
 
+  /// 选择档位并发送工作模式设置
+  ///
+  /// [gearNumber] 档位编号（1=绿档, 2=黄档, 3=白档）
+  ///
+  /// 该方法会同时更新本地状态和发送工作模式设置到设备
+  Future<void> selectGearAndSetWorkMode(int gearNumber) async {
+    // 先更新本地状态
+    selectGear(gearNumber);
+
+    // 如果已连接设备，发送工作模式设置到设备
+    if (_bleCommunication != null && isConnected.value) {
+      try {
+        // 根据协议文档，WORK_SET数据格式：[1B开关, 1B档位]
+        // 开关：1=开
+        // 档位：将应用层编号（1,2,3）转换为协议层编号（0,1,2）
+        final gearSwitch = 1; // 开
+        final protocolGearNumber = gearNumber - 1; // 转换为协议层编号
+
+        // 发送工作模式设置命令
+        // 注意：setWorkMode的参数是[mode, gear]，但根据协议文档应该是[开关, 档位]
+        // 这里使用gearSwitch作为mode，protocolGearNumber作为gear
+        await _bleCommunication!.setWorkMode(gearSwitch, protocolGearNumber);
+        print(
+            '档位$gearNumber已选中并发送工作模式设置: 开关=$gearSwitch, 档位=$protocolGearNumber');
+      } catch (e) {
+        // TODO: 处理设置工作模式异常
+        Get.snackbar('错误', '设置工作模式失败: $e');
+      }
+    }
+  }
+
   /// 修改档位定时
   ///
   /// [gearNumber] 档位编号（1=绿档, 2=黄档, 3=白档）

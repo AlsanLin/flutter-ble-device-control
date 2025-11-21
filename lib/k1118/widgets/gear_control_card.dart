@@ -50,6 +50,10 @@ class GearControlCard extends StatelessWidget {
                   final gear = controller.gears[index];
                   return _GearItem(
                     gear: gear,
+                    onTap: () {
+                      // 选中档位并发送工作模式设置
+                      controller.selectGearAndSetWorkMode(gear.number);
+                    },
                     onModify: () {
                       _showModifyDialog(context, controller, gear);
                     },
@@ -113,10 +117,12 @@ class GearControlCard extends StatelessWidget {
 /// 档位项组件
 class _GearItem extends StatelessWidget {
   final GearModel gear;
+  final VoidCallback onTap;
   final VoidCallback onModify;
 
   const _GearItem({
     required this.gear,
+    required this.onTap,
     required this.onModify,
   });
 
@@ -153,81 +159,84 @@ class _GearItem extends StatelessWidget {
     final color = _getColor(gear.color);
     final backgroundColor = _getBackgroundColor(gear.color);
 
-    return Container(
-      padding: EdgeInsets.all(12.w),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(
-          color: gear.isSelected ? color : Colors.transparent,
-          width: gear.isSelected ? 2 : 0,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(12.w),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(8.r),
+          border: Border.all(
+            color: gear.isSelected ? color : Colors.transparent,
+            width: gear.isSelected ? 2 : 0,
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          // 档位编号圆圈
-          Container(
-            width: 32.w,
-            height: 32.w,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color,
+        child: Row(
+          children: [
+            // 档位编号圆圈
+            Container(
+              width: 32.w,
+              height: 32.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color,
+              ),
+              child: Center(
+                child: Text(
+                  '${gear.number}',
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
             ),
-            child: Center(
+            SizedBox(width: 12.w),
+            // 档位名称和定时信息
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    gear.name,
+                    style: TextStyle(
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    '当前定时: ${gear.timerHours}小时',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // 修改按钮（OutlinedButton本身会阻止事件冒泡）
+            OutlinedButton(
+              onPressed: onModify,
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Color(0xFF2196F3)),
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+              ),
               child: Text(
-                '${gear.number}',
+                '修改',
                 style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  fontSize: 14.sp,
+                  color: Colors.black87,
                 ),
               ),
             ),
-          ),
-          SizedBox(width: 12.w),
-          // 档位名称和定时信息
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  gear.name,
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black87,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  '当前定时: ${gear.timerHours}小时',
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // 修改按钮
-          OutlinedButton(
-            onPressed: onModify,
-            style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Color(0xFF2196F3)),
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8.r),
-              ),
-            ),
-            child: Text(
-              '修改',
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: Colors.black87,
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
