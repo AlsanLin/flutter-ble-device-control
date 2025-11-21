@@ -47,14 +47,14 @@ class DeviceConnectionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                Obx(() => Text(
                   controller.deviceName.value,
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w500,
                     color: Colors.black87,
                   ),
-                ),
+                )),
                 SizedBox(height: 4.h),
                 Obx(() => Text(
                   controller.isConnected.value ? '已连接' : '未连接',
