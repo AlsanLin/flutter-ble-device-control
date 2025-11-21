@@ -11,7 +11,7 @@
     <uses-sdk tools:overrideLibrary="com.pauldemarco.flutter_blue"/>
 
    <application
-        android:label="RealMega OTA"
+        android:label="K11-18"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
