@@ -631,8 +631,6 @@ class DeviceController extends GetxController {
   ///
   /// 该方法会同时更新本地状态和发送工作模式设置到设备
   Future<void> selectGearAndSetWorkMode(int gearNumber) async {
-    // 先更新本地状态
-    selectGear(gearNumber);
 
     // 如果已连接设备，发送工作模式设置到设备
     if (_bleCommunication != null && isConnected.value) {
@@ -647,12 +645,18 @@ class DeviceController extends GetxController {
         // 注意：setWorkMode的参数是[mode, gear]，但根据协议文档应该是[开关, 档位]
         // 这里使用gearSwitch作为mode，protocolGearNumber作为gear
         await _bleCommunication!.setWorkMode(gearSwitch, protocolGearNumber);
+        Future.delayed(Duration(milliseconds: 50), () {
+          // 档位已更新，更新本地状态
+          _bleCommunication!.getWorkMode();
+        });
         print(
             '档位$gearNumber已选中并发送工作模式设置: 开关=$gearSwitch, 档位=$protocolGearNumber');
       } catch (e) {
         // TODO: 处理设置工作模式异常
         Get.snackbar('错误', '设置工作模式失败: $e');
       }
+    }else{
+      Get.snackbar('错误', '蓝牙未连接');
     }
   }
 
