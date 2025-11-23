@@ -86,7 +86,7 @@ class ModeSelectionCard extends StatelessWidget {
             } else {
               // 其他模式：显示功能开发中提示
               return Container(
-                padding: EdgeInsets.symmetric(vertical: 40.h),
+                padding: EdgeInsets.symmetric(vertical: 64.h),
                 child: Center(
                   child: Text(
                     '功能开发中，敬请期待',
