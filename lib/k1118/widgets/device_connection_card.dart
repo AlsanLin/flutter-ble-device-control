@@ -35,12 +35,13 @@ class DeviceConnectionCard extends StatelessWidget {
               color: const Color(0xFFF5F5F5),
               borderRadius: BorderRadius.circular(8.r),
             ),
-            child: Icon(
-              Icons.bluetooth_connected,
+            child: Obx(() => Icon(
+              controller.isConnected.value ?
+              Icons.bluetooth_connected : Icons.bluetooth,
               size: 24.sp,
               color: const Color(0xFF2196F3),
             ),
-          ),
+          )),
           SizedBox(width: 12.w),
           // 设备名称和连接状态
           Expanded(
