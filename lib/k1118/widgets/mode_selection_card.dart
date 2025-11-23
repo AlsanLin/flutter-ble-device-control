@@ -47,7 +47,7 @@ class ModeSelectionCard extends StatelessWidget {
                 children: [
                   _SubModeItem(
                     title: '正常驱蚊',
-                    description: '功能简介功能简介功能简介功能简介',
+                    description: '温和驱蚊，适合日常使用，有效驱赶蚊虫',
                     isSelected: controller.currentMode.value.mosquitoSubMode ==
                         MosquitoSubMode.normal,
                     onTap: () => controller.switchSubMode('normal'),
@@ -55,7 +55,7 @@ class ModeSelectionCard extends StatelessWidget {
                   SizedBox(height: 12.h),
                   _SubModeItem(
                     title: '强力驱蚊',
-                    description: '功能简介功能简介功能简介功能简介功能简介',
+                    description: '高效驱蚊，适合蚊虫较多的环境，驱蚊效果更强',
                     isSelected: controller.currentMode.value.mosquitoSubMode ==
                         MosquitoSubMode.strong,
                     onTap: () => controller.switchSubMode('strong'),
@@ -68,7 +68,7 @@ class ModeSelectionCard extends StatelessWidget {
                 children: [
                   _SubModeItem(
                     title: '提神',
-                    description: '功能简介功能简介功能简介功能简介',
+                    description: '清新香氛，提神醒脑，适合工作学习时使用',
                     isSelected: controller.currentMode.value.aromaSubMode ==
                         AromaSubMode.refreshing,
                     onTap: () => controller.switchSubMode('refreshing'),
@@ -76,7 +76,7 @@ class ModeSelectionCard extends StatelessWidget {
                   SizedBox(height: 12.h),
                   _SubModeItem(
                     title: '安眠',
-                    description: '功能简介功能简介功能简介功能简介功能简介',
+                    description: '舒缓香氛，放松身心，有助于改善睡眠质量',
                     isSelected: controller.currentMode.value.aromaSubMode ==
                         AromaSubMode.sleep,
                     onTap: () => controller.switchSubMode('sleep'),
