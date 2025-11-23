@@ -27,6 +27,8 @@ class DeviceControlPage extends StatelessWidget {
               child: SingleChildScrollView(
                 child: Column(
                   children: [
+                    // 顶部间距
+                    SizedBox(height: 10.h),
                     // 设备连接卡片
                     const DeviceConnectionCard(),
                     // 模式选择卡片

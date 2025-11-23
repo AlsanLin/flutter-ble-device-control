@@ -30,9 +30,10 @@ class DeviceController extends GetxController {
 
   // ==================== 模式选择 ====================
   /// 当前模式
+  /// 子模式默认为 null（不选中），只有通过蓝牙温度指令才能设置子模式
   final Rx<ModeModel> currentMode = ModeModel(
     currentMode: ModeType.mosquitoRepellent,
-    mosquitoSubMode: MosquitoSubMode.normal,
+    mosquitoSubMode: null,
     aromaSubMode: null,
   ).obs;
 
@@ -43,21 +44,21 @@ class DeviceController extends GetxController {
       number: 1,
       name: '绿档',
       color: 'green',
-      timerHours: 8,
+      timerHours: 1,
       isSelected: true,
     ),
     GearModel(
       number: 2,
       name: '黄档',
       color: 'yellow',
-      timerHours: 8,
+      timerHours: 9,
       isSelected: false,
     ),
     GearModel(
       number: 3,
       name: '白档',
       color: 'white',
-      timerHours: 8,
+      timerHours: 17,
       isSelected: false,
     ),
   ].obs;
@@ -367,9 +368,11 @@ class DeviceController extends GetxController {
   /// - 强力驱蚊：1100-1200 (110-120°C)
   /// - 提神：800-850 (80-85°C)
   /// - 安眠：850-900 (85-90°C)
+  ///
+  /// 注意：只有温度在有效范围内时才会设置子模式，否则子模式保持为 null（不选中）
   void _setModeByTemperature(int temperature) {
-    // 温度大于100度(1000)时，选择驱蚊模式，否则选择香氛模式
-    if (temperature >= 1000) {
+    // 温度在有效范围内时，根据温度设置模式和子模式
+    if (temperature >= 1000 && temperature <= 1200) {
       // 驱蚊模式
       ModeType mode = ModeType.mosquitoRepellent;
       MosquitoSubMode? subMode;
@@ -382,8 +385,8 @@ class DeviceController extends GetxController {
         // 强力驱蚊：110-120°C
         subMode = MosquitoSubMode.strong;
       } else {
-        // 超出范围，默认正常驱蚊
-        subMode = MosquitoSubMode.strong;
+        // 超出范围，不设置子模式（保持 null）
+        subMode = null;
       }
 
       currentMode.value = ModeModel(
@@ -391,7 +394,7 @@ class DeviceController extends GetxController {
         mosquitoSubMode: subMode,
         aromaSubMode: null,
       );
-    } else {
+    } else if (temperature >= 800 && temperature < 900) {
       // 香氛模式
       ModeType mode = ModeType.aroma;
       AromaSubMode? subMode;
@@ -404,8 +407,8 @@ class DeviceController extends GetxController {
         // 安眠：85-90°C
         subMode = AromaSubMode.sleep;
       } else {
-        // 超出范围，默认提神
-        subMode = AromaSubMode.refreshing;
+        // 超出范围，不设置子模式（保持 null）
+        subMode = null;
       }
 
       currentMode.value = ModeModel(
@@ -413,6 +416,17 @@ class DeviceController extends GetxController {
         mosquitoSubMode: null,
         aromaSubMode: subMode,
       );
+    } else {
+      // 温度不在有效范围内，不设置子模式（保持 null）
+      // 如果当前模式是驱蚊或香氛模式，保持主模式但清除子模式
+      if (currentMode.value.currentMode == ModeType.mosquitoRepellent ||
+          currentMode.value.currentMode == ModeType.aroma) {
+        currentMode.value = ModeModel(
+          currentMode: currentMode.value.currentMode,
+          mosquitoSubMode: null,
+          aromaSubMode: null,
+        );
+      }
     }
   }
 
@@ -477,17 +491,21 @@ class DeviceController extends GetxController {
   ///
   /// 注意：此方法仅切换主模式，不会发送温度设置指令
   /// 如需切换子模式并设置温度，请使用 switchSubMode 方法
+  ///
+  /// 主模式切换与蓝牙连接状态无关，可以直接切换
+  /// 子模式只能通过蓝牙温度指令来设置，切换主模式时不清除子模式（如果已通过温度设置）
   void switchMode(ModeType mode) {
+    // 主模式切换不受蓝牙连接限制，可以直接切换
+    // 切换主模式时，保留当前子模式（如果已通过温度设置），但需要根据主模式类型清除不匹配的子模式
     currentMode.value = currentMode.value.copyWith(
       currentMode: mode,
-      // 切换到驱蚊模式时，保留或设置驱蚊子模式，清除香氛子模式
+      // 切换到驱蚊模式时，保留驱蚊子模式（如果已设置），清除香氛子模式
       mosquitoSubMode: mode == ModeType.mosquitoRepellent
-          ? currentMode.value.mosquitoSubMode ?? MosquitoSubMode.normal
+          ? currentMode.value.mosquitoSubMode
           : null,
-      // 切换到香氛模式时，保留或设置香氛子模式，清除驱蚊子模式
-      aromaSubMode: mode == ModeType.aroma
-          ? currentMode.value.aromaSubMode ?? AromaSubMode.refreshing
-          : null,
+      // 切换到香氛模式时，保留香氛子模式（如果已设置），清除驱蚊子模式
+      aromaSubMode:
+          mode == ModeType.aroma ? currentMode.value.aromaSubMode : null,
       // 切换到其他模式时，清除所有子模式
       // （mosquitoSubMode 和 aromaSubMode 在 other 模式下都为 null）
     );
@@ -544,24 +562,31 @@ class DeviceController extends GetxController {
         currentMode.value.mosquitoSubMode == newMosquitoSubMode &&
         currentMode.value.aromaSubMode == newAromaSubMode) {
       // 模式未改变，不执行操作
+      print('模式未改变，不执行操作');
       return;
     }
 
-    // 更新模式
-    currentMode.value = ModeModel(
-      currentMode: newMode,
-      mosquitoSubMode: newMosquitoSubMode,
-      aromaSubMode: newAromaSubMode,
-    );
+    // // 更新模式
+    // currentMode.value = ModeModel(
+    //   currentMode: newMode,
+    //   mosquitoSubMode: newMosquitoSubMode,
+    //   aromaSubMode: newAromaSubMode,
+    // );
 
     // 发送温度设置指令
     if (_bleCommunication != null) {
       try {
-        _bleCommunication!.setTemperature(temperature);
+        await _bleCommunication!.setTemperature(temperature);
+        Future.delayed(Duration(milliseconds: 50), () {
+          // 模式已更新，更新模式
+          _bleCommunication!.getTemperature();
+        });
       } catch (e) {
         // TODO: 处理设置温度异常
         Get.snackbar('错误', '设置温度异常: $e');
       }
+    }else {
+      Get.snackbar('错误', '蓝牙未连接');
     }
   }
 
