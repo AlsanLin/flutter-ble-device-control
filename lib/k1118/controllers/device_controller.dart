@@ -473,7 +473,7 @@ class DeviceController extends GetxController {
     }
   }
 
-  /// 切换模式（驱蚊模式/香氛模式）
+  /// 切换模式（驱蚊模式/香氛模式/其他模式）
   ///
   /// 注意：此方法仅切换主模式，不会发送温度设置指令
   /// 如需切换子模式并设置温度，请使用 switchSubMode 方法
@@ -488,6 +488,8 @@ class DeviceController extends GetxController {
       aromaSubMode: mode == ModeType.aroma
           ? currentMode.value.aromaSubMode ?? AromaSubMode.refreshing
           : null,
+      // 切换到其他模式时，清除所有子模式
+      // （mosquitoSubMode 和 aromaSubMode 在 other 模式下都为 null）
     );
   }
 

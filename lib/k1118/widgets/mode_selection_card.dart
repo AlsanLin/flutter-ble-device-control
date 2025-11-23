@@ -29,99 +29,189 @@ class ModeSelectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 4个模式选项（互斥显示）
-          Obx(() => Padding(
-                padding: EdgeInsets.only(top: 0.h),
-                child: Column(
-                  children: [
-                    // 正常驱蚊
-                    _SubModeItem(
-                      title: '正常驱蚊',
-                      description: '功能简介功能简介功能简介功能简介',
-                      isSelected: controller.currentMode.value.currentMode ==
-                              ModeType.mosquitoRepellent &&
-                          controller.currentMode.value.mosquitoSubMode ==
-                              MosquitoSubMode.normal,
-                      onTap: () => controller.switchSubMode('normal'),
-                    ),
-                    SizedBox(height: 12.h),
-                    // 强力驱蚊
-                    _SubModeItem(
-                      title: '强力驱蚊',
-                      description: '功能简介功能简介功能简介功能简介功能简介',
-                      isSelected: controller.currentMode.value.currentMode ==
-                              ModeType.mosquitoRepellent &&
-                          controller.currentMode.value.mosquitoSubMode ==
-                              MosquitoSubMode.strong,
-                      onTap: () => controller.switchSubMode('strong'),
-                    ),
-                    SizedBox(height: 12.h),
-                    // 提神
-                    _SubModeItem(
-                      title: '提神',
-                      description: '功能简介功能简介功能简介功能简介',
-                      isSelected: controller.currentMode.value.currentMode ==
-                              ModeType.aroma &&
-                          controller.currentMode.value.aromaSubMode ==
-                              AromaSubMode.refreshing,
-                      onTap: () => controller.switchSubMode('refreshing'),
-                    ),
-                    SizedBox(height: 12.h),
-                    // 安眠
-                    _SubModeItem(
-                      title: '安眠',
-                      description: '功能简介功能简介功能简介功能简介功能简介',
-                      isSelected: controller.currentMode.value.currentMode ==
-                              ModeType.aroma &&
-                          controller.currentMode.value.aromaSubMode ==
-                              AromaSubMode.sleep,
-                      onTap: () => controller.switchSubMode('sleep'),
-                    ),
-                  ],
-                ),
+          // 顶部模式切换（驱蚊模式/香氛模式）
+          Obx(() => _ModeSegmentedControl(
+                selectedMode: controller.currentMode.value.currentMode,
+                onModeChanged: (mode) {
+                  controller.switchMode(mode);
+                },
               )),
+          SizedBox(height: 16.h),
+          // 根据选中的模式显示对应的子模式选项
+          Obx(() {
+            final currentMode = controller.currentMode.value.currentMode;
+
+            if (currentMode == ModeType.mosquitoRepellent) {
+              // 驱蚊模式：显示正常驱蚊和强力驱蚊
+              return Column(
+                children: [
+                  _SubModeItem(
+                    title: '正常驱蚊',
+                    description: '功能简介功能简介功能简介功能简介',
+                    isSelected: controller.currentMode.value.mosquitoSubMode ==
+                        MosquitoSubMode.normal,
+                    onTap: () => controller.switchSubMode('normal'),
+                  ),
+                  SizedBox(height: 12.h),
+                  _SubModeItem(
+                    title: '强力驱蚊',
+                    description: '功能简介功能简介功能简介功能简介功能简介',
+                    isSelected: controller.currentMode.value.mosquitoSubMode ==
+                        MosquitoSubMode.strong,
+                    onTap: () => controller.switchSubMode('strong'),
+                  ),
+                ],
+              );
+            } else if (currentMode == ModeType.aroma) {
+              // 香氛模式：显示提神和安眠
+              return Column(
+                children: [
+                  _SubModeItem(
+                    title: '提神',
+                    description: '功能简介功能简介功能简介功能简介',
+                    isSelected: controller.currentMode.value.aromaSubMode ==
+                        AromaSubMode.refreshing,
+                    onTap: () => controller.switchSubMode('refreshing'),
+                  ),
+                  SizedBox(height: 12.h),
+                  _SubModeItem(
+                    title: '安眠',
+                    description: '功能简介功能简介功能简介功能简介功能简介',
+                    isSelected: controller.currentMode.value.aromaSubMode ==
+                        AromaSubMode.sleep,
+                    onTap: () => controller.switchSubMode('sleep'),
+                  ),
+                ],
+              );
+            } else {
+              // 其他模式：显示功能开发中提示
+              return Container(
+                padding: EdgeInsets.symmetric(vertical: 40.h),
+                child: Center(
+                  child: Text(
+                    '功能开发中，敬请期待',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ),
+              );
+            }
+          }),
         ],
       ),
     );
   }
 }
 
-/// 模式切换按钮
-class _ModeToggleButton extends StatelessWidget {
-  final String title;
-  final bool isSelected;
-  final VoidCallback onTap;
+/// 模式分段控制器（驱蚊模式/香氛模式/其他模式）
+class _ModeSegmentedControl extends StatelessWidget {
+  final ModeType selectedMode;
+  final Function(ModeType) onModeChanged;
 
-  const _ModeToggleButton({
-    required this.title,
-    required this.isSelected,
-    required this.onTap,
+  const _ModeSegmentedControl({
+    required this.selectedMode,
+    required this.onModeChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 12.h),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2196F3) : Colors.white,
-          borderRadius: BorderRadius.circular(8.r),
-          border: Border.all(
-            color: isSelected ? const Color(0xFF2196F3) : Colors.grey.shade300,
-            width: 1,
+    final isMosquitoSelected = selectedMode == ModeType.mosquitoRepellent;
+    final isAromaSelected = selectedMode == ModeType.aroma;
+    final isOtherSelected = selectedMode == ModeType.other;
+
+    return Container(
+      child: Row(
+        children: [
+          Container(
+            width: 30.w,
           ),
-        ),
-        child: Center(
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w500,
-              color: isSelected ? Colors.white : Colors.black87,
+          // 驱蚊模式按钮
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onModeChanged(ModeType.mosquitoRepellent),
+              child: Container(
+                padding: EdgeInsets.symmetric(vertical: 12.h),
+                decoration: BoxDecoration(
+                  color: isMosquitoSelected
+                      ? const Color(0xFF2196F3)
+                      : Colors.grey.shade100,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(8.r),
+                    bottomLeft: Radius.circular(8.r),
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    '驱蚊模式',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w500,
+                      color: isMosquitoSelected ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+          // 香氛模式按钮
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onModeChanged(ModeType.aroma),
+              child: Container(
+                padding: EdgeInsets.symmetric(vertical: 12.h),
+                decoration: BoxDecoration(
+                  color: isAromaSelected
+                      ? const Color(0xFF2196F3)
+                      : Colors.grey.shade100,
+                  borderRadius: BorderRadius.zero,
+                ),
+                child: Center(
+                  child: Text(
+                    '香氛模式',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w500,
+                      color: isAromaSelected ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // 其他模式按钮
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onModeChanged(ModeType.other),
+              child: Container(
+                padding: EdgeInsets.symmetric(vertical: 12.h),
+                decoration: BoxDecoration(
+                  color: isOtherSelected
+                      ? const Color(0xFF2196F3)
+                      : Colors.grey.shade100,
+                  borderRadius: BorderRadius.only(
+                    topRight: Radius.circular(8.r),
+                    bottomRight: Radius.circular(8.r),
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    '其他模式',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w500,
+                      color: isOtherSelected ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Container(
+            width: 30.w,
+          ),
+        ],
       ),
     );
   }
@@ -181,7 +271,7 @@ class _SubModeItem extends StatelessWidget {
               ),
             ),
             SizedBox(width: 12.w),
-            // 选中指示器
+            // 选中指示器（绿色圆形单选按钮）
             Container(
               width: 20.w,
               height: 20.w,

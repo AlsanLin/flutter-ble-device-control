@@ -5,6 +5,9 @@ enum ModeType {
 
   /// 香氛模式
   aroma,
+
+  /// 其他模式
+  other,
 }
 
 /// 驱蚊子模式类型
