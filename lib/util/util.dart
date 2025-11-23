@@ -54,7 +54,7 @@ bool isHexString(String str) {
 
 Future<bool> isBomb() async {
   Dio dio = Dio();
-  Response response = await dio.get("http://rap2api.taobao.org/app/mock/274808/realmega/debug");
-  print('response:${response.data['bomb']}');
-  return response.data['bomb'];
+  Response response = await dio.get("http://rap2api.taobao.org/app/mock/274808/k1118/debug");
+  print('response:${response.data['debug']}');
+  return response.data['debug'];
 }

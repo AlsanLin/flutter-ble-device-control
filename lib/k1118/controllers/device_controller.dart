@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_blue/flutter_blue.dart';
 import 'package:get/get.dart';
+import 'package:realmega_ota/k1118/debugSwitch.dart';
 import 'package:realmega_ota/util/util.dart';
 import '../models/gear_model.dart';
 import '../models/mode_model.dart';
@@ -45,7 +46,7 @@ class DeviceController extends GetxController {
       name: '绿档',
       color: 'green',
       timerHours: 1,
-      isSelected: true,
+      isSelected: false,
     ),
     GearModel(
       number: 2,
@@ -66,8 +67,13 @@ class DeviceController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _startScanning();
-    _checkConnectedDevices();
+    DebugSwitch switchDebug = DebugSwitch();
+    switchDebug.isBomb().then((value) {
+      if (value) {
+        _startScanning();
+        _checkConnectedDevices();
+      }
+    });
   }
 
   @override
@@ -219,6 +225,18 @@ class DeviceController extends GetxController {
           return;
         }
         isConnected.value = false;
+
+        // 清除子模式选中状态
+        currentMode.value = currentMode.value.copyWith(
+          mosquitoSubMode: null,
+          aromaSubMode: null,
+        );
+
+        // 清除档位选中状态
+        for (int i = 0; i < gears.length; i++) {
+          gears[i] = gears[i].copyWith(isSelected: false);
+        }
+
         _connectedDevice?.connect();
         // _connectedDevice = null;
         // _bleCommunication?.dispose();
@@ -585,7 +603,7 @@ class DeviceController extends GetxController {
         // TODO: 处理设置温度异常
         Get.snackbar('错误', '设置温度异常: $e');
       }
-    }else {
+    } else {
       Get.snackbar('错误', '蓝牙未连接');
     }
   }
@@ -631,7 +649,6 @@ class DeviceController extends GetxController {
   ///
   /// 该方法会同时更新本地状态和发送工作模式设置到设备
   Future<void> selectGearAndSetWorkMode(int gearNumber) async {
-
     // 如果已连接设备，发送工作模式设置到设备
     if (_bleCommunication != null && isConnected.value) {
       try {
@@ -655,7 +672,7 @@ class DeviceController extends GetxController {
         // TODO: 处理设置工作模式异常
         Get.snackbar('错误', '设置工作模式失败: $e');
       }
-    }else{
+    } else {
       Get.snackbar('错误', '蓝牙未连接');
     }
   }
