@@ -17,11 +17,14 @@ class DeviceControlPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
+      appBar: AppBar(
+        // 顶部标题栏
+        title: _buildHeader(controller),
+        centerTitle: true,
+      ),
       body: SafeArea(
         child: Column(
           children: [
-            // 顶部标题栏
-            _buildHeader(controller),
             // 内容区域
             Expanded(
               child: SingleChildScrollView(
@@ -51,17 +54,17 @@ class DeviceControlPage extends StatelessWidget {
   Widget _buildHeader(DeviceController controller) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      // padding: EdgeInsets.symmetric(horizontal: 0.w, vertical: 16.h),
+      // decoration: BoxDecoration(
+        // color: Colors.white,
+        // boxShadow: [
+        //   BoxShadow(
+        //     color: Colors.black.withOpacity(0.05),
+        //     blurRadius: 4,
+        //     offset: const Offset(0, 2),
+        //   ),
+        // ],
+      // ),
       child: Stack(
         alignment: Alignment.center,
         children: [

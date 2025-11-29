@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_blue/flutter_blue.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import '../main_realmega.dart';
+import '../realmega/running_log_manager.dart';
 import 'pages/device_control_page.dart';
 
 /// K11-18 应用主入口
@@ -22,7 +25,21 @@ class K1118App extends StatelessWidget {
             primarySwatch: Colors.blue,
             useMaterial3: true,
           ),
-          home: const DeviceControlPage(),
+          // home: const DeviceControlPage(),
+          home: StreamBuilder<BluetoothState>(
+              stream: Stream.periodic(Duration(seconds: 5)).asyncExpand((event) {
+                Stream<BluetoothState> state = FlutterBlue.instance.state;
+                RunningLogManager.instance.addLog('请求蓝牙权限...');
+                return state;
+              }),
+              initialData: BluetoothState.on,
+              builder: (c, snapshot) {
+                final state = snapshot.data!;
+                if (state == BluetoothState.on) {
+                  return DeviceControlPage();
+                }
+                return BluetoothOffScreen(state: state,);
+              }),
         );
       },
     );

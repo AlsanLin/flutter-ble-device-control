@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_blue/flutter_blue.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:realmega_ota/history_realmega.dart';
 import 'package:realmega_ota/home_realmega.dart';
 import 'package:realmega_ota/realmega/history_info.dart';
@@ -252,7 +253,7 @@ class BluetoothOffScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('blueTooth'),
+        title: const Text('k11-18'),
         centerTitle: true,
       ),
       body: Center(
@@ -261,21 +262,23 @@ class BluetoothOffScreen extends StatelessWidget {
           children: <Widget>[
             const Icon(
               Icons.bluetooth_disabled,
-              size: 200.0,
+              size: 50,
               color: Colors.blue,
             ),
+            SizedBox(height: 10.h),
             Text(
               //'BLE Device ${state != null ? 'not open' : 'disabled'}.',
-              '手机蓝牙状态：${state.name},请检查',
+              '蓝牙状态不可用,请打开蓝牙',
               style: Theme
                   .of(context)
                   .primaryTextTheme
                   .subtitle1
                   ?.copyWith(color: Colors.black45),
             ),
-            ElevatedButton(onPressed: () async {
-              BleManager.getState();
-            }, child: Text('重新检查'))
+            SizedBox(height: 10.h),
+            // ElevatedButton(onPressed: () async {
+            //   FlutterBlue.instance.state;
+            // }, child: Text('重新检查'))
           ],
         ),
       ),
