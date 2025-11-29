@@ -98,7 +98,7 @@ class RunningLogPage extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.send),
+            icon: Icon(Icons.ios_share_outlined),
             onPressed: _shareLogs,
           ),
         ],
