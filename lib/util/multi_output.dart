@@ -45,7 +45,7 @@ class CustomMultiOutput extends LogOutput {
     for (var line in event.lines) {
       var aTime = DateTime.now();
       var logWithTime = "$aTime : $line";
-      print(logWithTime);
+      RunningLogManager.instance.addLog(logWithTime);
       _sink.writeln(logWithTime);
     }
   }

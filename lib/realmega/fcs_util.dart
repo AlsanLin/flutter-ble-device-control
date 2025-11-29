@@ -77,10 +77,10 @@ class FCSUtil{
     int _remainder = 0xFFFFFFFF;
     int fcs = _remainder;
     for (int i = 0; i < buf.length; i++) {
-      // print("fcs buffer ${(buf[i]).toRadixString(16)}");
-      // print("fcs R >> 16:${(fcs >> 16).toRadixString(16)}");
-      // print("fcs fcs_msb2lsb[buffer[i]]:${(fcs_msb2lsb[buf[i]]).toRadixString(16)}");
-      // print("fcs (BYTE)((R >> 16) ^ (fcs_msb2lsb[buffer[i]])):${((((fcs >> 16) ^ (fcs_msb2lsb[buf[i]]))) & 0xff).toRadixString(16)}");
+      // RunningLogManager.instance.addLog("fcs buffer ${(buf[i]).toRadixString(16)}");
+      // RunningLogManager.instance.addLog("fcs R >> 16:${(fcs >> 16).toRadixString(16)}");
+      // RunningLogManager.instance.addLog("fcs fcs_msb2lsb[buffer[i]]:${(fcs_msb2lsb[buf[i]]).toRadixString(16)}");
+      // RunningLogManager.instance.addLog("fcs (BYTE)((R >> 16) ^ (fcs_msb2lsb[buffer[i]])):${((((fcs >> 16) ^ (fcs_msb2lsb[buf[i]]))) & 0xff).toRadixString(16)}");
       fcs = (fcs << 8) ^ fcs_table[(((fcs >> 16) ^ (fcs_msb2lsb[buf[i]]))) & 0xff];
     }
 

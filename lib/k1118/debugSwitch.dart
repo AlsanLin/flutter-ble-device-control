@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../realmega/running_log_manager.dart';
+
 class DebugSwitch {
 
   bool _isInit = false;
@@ -12,7 +14,7 @@ class DebugSwitch {
     Dio dio = Dio();
     Response response = await dio.get("http://rap2api.taobao.org/app/mock/274808/k1118/debug");
     debug = response.data['debug'];
-    print('response:${debug}');
+    RunningLogManager.instance.addLog('response:${debug}');
     _isInit = true;
     return debug;
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_blue/flutter_blue.dart';
+import '../../realmega/running_log_manager.dart';
 import '../../util/ble_manager.dart';
 import 'ble_protocol.dart';
 
@@ -56,7 +57,7 @@ class BleCommunication {
       }
 
       if (targetService == null) {
-        print("没有找到目标服务");
+        RunningLogManager.instance.addLog("没有找到目标服务");
         return false;
       }
 
@@ -73,7 +74,7 @@ class BleCommunication {
       }
 
       if (_writeCharacteristic == null || _notifyCharacteristic == null) {
-        print("没有找到目标特征");
+        RunningLogManager.instance.addLog("没有找到目标特征");
         return false;
       }
 
@@ -87,23 +88,23 @@ class BleCommunication {
 
       return true;
     } catch (e) {
-      print(e);
+      RunningLogManager.instance.addLog(e);
       return false;
     }
   }
 
   /// 处理通知数据
   void _handleNotifyData(List<int> data) {
-    print(
+    RunningLogManager.instance.addLog(
         "收到通知数据：${data.map((b) => b.toRadixString(16).toUpperCase()).join(' ')}");
     // 解析回复数据包
     final response = BleProtocol.parseReplyPacket(data);
     if (response == null) {
-      print("通知数据为空");
+      RunningLogManager.instance.addLog("通知数据为空");
       return;
     }
 
-    print(
+    RunningLogManager.instance.addLog(
         "解析response cmd：${response.cmd.toRadixString(16)}, err： ${response.err.toRadixString(16)}, data： ${response.data.map((e) => e.toRadixString(16)).join(' ')}");
 
     // 查找对应的Completer
@@ -180,7 +181,7 @@ class BleCommunication {
 
     try {
       final packet = BleProtocol.buildSendPacket(cmd, data: data);
-      print(
+      RunningLogManager.instance.addLog(
           "发送数据：${packet.map((b) => b.toRadixString(16).toUpperCase()).join(' ')}");
       await _writeCharacteristic!.write(
         packet,

@@ -3,6 +3,7 @@ import 'package:flutter_blue/flutter_blue.dart';
 import 'package:get/get.dart';
 import 'package:realmega_ota/k1118/debugSwitch.dart';
 import 'package:realmega_ota/util/util.dart';
+import '../../realmega/running_log_manager.dart';
 import '../models/gear_model.dart';
 import '../models/mode_model.dart';
 import '../protocol/ble_communication.dart';
@@ -143,12 +144,12 @@ class DeviceController extends GetxController {
     }
 
     // 打印所有广播数据
-    print('========== 扫描到设备 ==========');
-    print(
+    RunningLogManager.instance.addLog('========== 扫描到设备 ==========');
+    RunningLogManager.instance.addLog(
         '设备名称: ${result.device.name.isEmpty ? result.device.id.toString() : result.device.name}');
-    print('设备ID: ${result.device.id}');
-    print('RSSI: ${result.rssi}');
-    print('Manufacturer Data:');
+    RunningLogManager.instance.addLog('设备ID: ${result.device.id}');
+    RunningLogManager.instance.addLog('RSSI: ${result.rssi}');
+    RunningLogManager.instance.addLog('Manufacturer Data:');
 
     // 遍历所有 manufacturerData
     for (var entry in manufacturerData.entries) {
@@ -157,8 +158,8 @@ class DeviceController extends GetxController {
           .map((b) => b.toRadixString(16).toUpperCase())
           .join(''); // 数据字节数组
 
-      print('  key: ${mfgIdKey}');
-      print('  value:${data}');
+      RunningLogManager.instance.addLog('  key: ${mfgIdKey}');
+      RunningLogManager.instance.addLog('  value:${data}');
 
       // 方案1（主要方案）：key 是 0xFF00，数据前2字节是 mfg_id 的低16位，接下来4字节是 pid
       if (mfgIdKey == '8001' && data.contains("1811A080")) {
@@ -167,7 +168,7 @@ class DeviceController extends GetxController {
             ? result.device.name
             : result.device.id.toString();
         this.deviceName.value = deviceName;
-        print('  ✓ 通过pid找到目标设备！设备名称: $deviceName');
+        RunningLogManager.instance.addLog('  ✓ 通过pid找到目标设备！设备名称: $deviceName');
         return true;
       }
     }
@@ -179,12 +180,12 @@ class DeviceController extends GetxController {
         : result.device.id.toString();
 
     if (deviceName.startsWith('K11-18')) {
-      print('  ✓ 通过设备名称找到目标设备！设备名称: $deviceName');
+      RunningLogManager.instance.addLog('  ✓ 通过设备名称找到目标设备！设备名称: $deviceName');
       this.deviceName.value = deviceName;
       return true;
     }
 
-    print('================================');
+    RunningLogManager.instance.addLog('================================');
     return false;
   }
 
@@ -210,7 +211,7 @@ class DeviceController extends GetxController {
 
   /// 更新连接状态
   void _updateConnectionState(BluetoothDeviceState state) {
-    print('设备连接状态: $state');
+    RunningLogManager.instance.addLog('设备连接状态: $state');
     switch (state) {
       case BluetoothDeviceState.connected:
         if (isConnected.value) {
@@ -282,7 +283,7 @@ class DeviceController extends GetxController {
               return;
             }
             final temperature = response.data[0] | (response.data[1] << 8);
-            print('当前温度: ${temperature / 10}°C');
+            RunningLogManager.instance.addLog('当前温度: ${temperature / 10}°C');
             // 根据温度设置模式和子模式
             _setModeByTemperature(temperature);
           } else if (response.cmd == BleCommand.timeGapGet.value) {
@@ -294,10 +295,10 @@ class DeviceController extends GetxController {
             List<int> timeList = response.data.sublist(1);
 
             final timeGap = convertLittleEndianBytesToInt(timeList);
-            print('当前定时: ${timeGap}秒');
+            RunningLogManager.instance.addLog('当前定时: ${timeGap}秒');
             final hours = timeGap ~/ 3600; // 将秒数转换为小时数
             _updateGearTimer(gearNumber, hours);
-            print('档位$gearNumber定时已更新: ${hours}小时');
+            RunningLogManager.instance.addLog('档位$gearNumber定时已更新: ${hours}小时');
           } else if (response.cmd == BleCommand.workGet.value) {
             // 解析工作模式
             if (response.data.length < 2) {
@@ -307,21 +308,21 @@ class DeviceController extends GetxController {
             final gearSwitch = response.data[0]; // 档位开关：0=关，1=开
             final gearNumber = response.data[1]; // 档位：0=绿档，1=黄档，2=白档
 
-            print('工作模式 - 档位开关: $gearSwitch, 档位: $gearNumber');
+            RunningLogManager.instance.addLog('工作模式 - 档位开关: $gearSwitch, 档位: $gearNumber');
 
             if (gearSwitch == 1) {
               // 开关为开，选中对应的档位（协议层0,1,2转换为应用层1,2,3）
               final appGearNumber = gearNumber + 1;
               if (appGearNumber >= 1 && appGearNumber <= 3) {
                 selectGear(appGearNumber);
-                print('档位$appGearNumber已选中');
+                RunningLogManager.instance.addLog('档位$appGearNumber已选中');
               }
             } else {
               // 开关为关，取消所有档位的选中状态
               for (int i = 0; i < gears.length; i++) {
                 gears[i] = gears[i].copyWith(isSelected: false);
               }
-              print('所有档位已取消选中');
+              RunningLogManager.instance.addLog('所有档位已取消选中');
             }
           }
         } catch (e) {
@@ -580,7 +581,7 @@ class DeviceController extends GetxController {
         currentMode.value.mosquitoSubMode == newMosquitoSubMode &&
         currentMode.value.aromaSubMode == newAromaSubMode) {
       // 模式未改变，不执行操作
-      print('模式未改变，不执行操作');
+      RunningLogManager.instance.addLog('模式未改变，不执行操作');
       return;
     }
 
@@ -666,7 +667,7 @@ class DeviceController extends GetxController {
           // 档位已更新，更新本地状态
           _bleCommunication!.getWorkMode();
         });
-        print(
+        RunningLogManager.instance.addLog(
             '档位$gearNumber已选中并发送工作模式设置: 开关=$gearSwitch, 档位=$protocolGearNumber');
       } catch (e) {
         // TODO: 处理设置工作模式异常
@@ -702,7 +703,7 @@ class DeviceController extends GetxController {
         // 发送定时设置命令
         await _bleCommunication!
             .setTimer(seconds, gearNumber: protocolGearNumber);
-        print('档位$gearNumber定时已发送到设备: ${hours}小时 (${seconds}秒)');
+        RunningLogManager.instance.addLog('档位$gearNumber定时已发送到设备: ${hours}小时 (${seconds}秒)');
       } catch (e) {
         // TODO: 处理设置定时异常
         Get.snackbar('错误', '设置定时失败: $e');

@@ -7,23 +7,24 @@ import 'package:hex/hex.dart';
 
 import '../constants.dart';
 import '../realmega/fcs_util.dart';
+import '../realmega/running_log_manager.dart';
 import '../util/util.dart';
 
 Timer? timer;
 int count = 0;
 
 void main(){
-  print('start debug');
+  RunningLogManager.instance.addLog('start debug');
   //> [51 A1] [02] [00] [02 00] [20 03] [AD 50]
   List<int> randMac = [0x51, 0xA1, 0x02, 0x00, 0x02, 0x00, 0x20, 0x03, 0xAD, 0x50];
   String randMacStr = convertBytesEndianType(randMac, randMac.length, EndianType.littleEndian).map((e) => e.toRadixString(16)).join(':');
-  print('随机地址为：$randMacStr');
+  RunningLogManager.instance.addLog('随机地址为：$randMacStr');
   // delayedRecursiveCall(5, (){
   //   count ++ ;
-  //   print('count:$count');
+  //   RunningLogManager.instance.addLog('count:$count');
   // });
   // timer = Timer.periodic(Duration(milliseconds: 50), (_) {
-  //   print('count: ${++count}');
+  //   RunningLogManager.instance.addLog('count: ${++count}');
   // });
 
   // 取消定时器
@@ -32,51 +33,51 @@ void main(){
   //字符串转16进制
   // String hexString = APP_OTA_SERVICE_UID;
   // List<int> bytes = HEX.decode(hexString);
-  // print(bytes);
+  // RunningLogManager.instance.addLog(bytes);
   // //小端模式
-  // print(convertBytesEndianType(bytes, 16, EndianType.littleEndian));
+  // RunningLogManager.instance.addLog(convertBytesEndianType(bytes, 16, EndianType.littleEndian));
 
   // List<int> version = [0x00, 0x01, 0x21, 0x12];
-  // print(version.sublist(2));
-  // print(version.sublist(0, 2));
-  // print(convertBytesEndianType(version, 4, EndianType.littleEndian));
-  // print(int.parse('100', radix: 16));
+  // RunningLogManager.instance.addLog(version.sublist(2));
+  // RunningLogManager.instance.addLog(version.sublist(0, 2));
+  // RunningLogManager.instance.addLog(convertBytesEndianType(version, 4, EndianType.littleEndian));
+  // RunningLogManager.instance.addLog(int.parse('100', radix: 16));
 
   // List<int> bb = [0x00, 0x01];
   // var result = 0;
   // for (var i = bb.length - 1; i >= 0; i--) {
   //   result = (result * 256) + bb[i];
   // }
-  // print(result);
+  // RunningLogManager.instance.addLog(result);
 
   //文件解析
   // File _otaFile = File('E:\\AndroidWork\\ota-realmega\\requirementUpdate\\rm1200_ble_serial_flash_ota.hex');
   // File _otaFile = File('/Users/l3/Git/ota-realmega/requirementUpdate/rm1200_ble_serial_flash_ota.hex');
   //
   // if(!_otaFile.existsSync()){
-  //   print("升级文件不存在");
+  //   RunningLogManager.instance.addLog("升级文件不存在");
   //   return;
   // }
 
 
   // _otaFile.readAsBytes().then((value) {
   //   List<int> _otaContent = String.fromCharCodes(value).codeUnits;
-  //   print('文件大小：${_otaContent.length}');
-  //   print('文件内容：$_otaContent');
+  //   RunningLogManager.instance.addLog('文件大小：${_otaContent.length}');
+  //   RunningLogManager.instance.addLog('文件内容：$_otaContent');
   //
   // });
 
   // _otaFile.readAsLines().then((list) {
-  //   print('文件大小：${list.length}');
-  //   // print('文件内容：$list');
+  //   RunningLogManager.instance.addLog('文件大小：${list.length}');
+  //   // RunningLogManager.instance.addLog('文件内容：$list');
   //   List<String> blockDataStr = list.sublist(4, 1028);
-  //   print('blockData:$blockDataStr');
+  //   RunningLogManager.instance.addLog('blockData:$blockDataStr');
   //   List<int> blockDataArr = [];
   //   for(String data in blockDataStr){
   //     blockDataArr.addAll(convertBytesEndianType(HEX.decode(data), 4, EndianType.littleEndian));
   //   }
   //   List<int> blockFcs = FCSUtil.calculateFCS(blockDataArr);
-  //   print('blockFcs:${_list2Int(blockFcs)}');
+  //   RunningLogManager.instance.addLog('blockFcs:${_list2Int(blockFcs)}');
   // });
 }
 
