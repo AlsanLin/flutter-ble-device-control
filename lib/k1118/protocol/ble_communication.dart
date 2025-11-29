@@ -88,7 +88,7 @@ class BleCommunication {
 
       return true;
     } catch (e) {
-      RunningLogManager.instance.addLog(e);
+      RunningLogManager.instance.addLog(e.toString());
       return false;
     }
   }

@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../controllers/device_controller.dart';
 import '../widgets/device_connection_card.dart';
+import '../widgets/hexagon_icon.dart';
 import '../widgets/mode_selection_card.dart';
 import '../widgets/gear_control_card.dart';
 
@@ -78,24 +79,25 @@ class DeviceControlPage extends StatelessWidget {
             ),
           ),
           // 设置按钮（右侧）
-          // Positioned(
-          //   right: 0,
-          //   child: GestureDetector(
-          //     onTap: () => controller.openSettings(),
-          //     child: Container(
-          //       width: 40.w,
-          //       height: 40.w,
-          //       decoration: BoxDecoration(
-          //         shape: BoxShape.circle,
-          //         color: Colors.grey.shade100,
-          //       ),
-          //       child: HexagonIcon(
-          //         size: 20,
-          //         color: Colors.black87,
-          //       ),
-          //     ),
-          //   ),
-          // ),
+          Positioned(
+            right: 0,
+            child: GestureDetector(
+              onTap: () => controller.openSettings(),
+              child: Container(
+                width: 40.w,
+                height: 40.w,
+                // decoration: BoxDecoration(
+                //   shape: BoxShape.circle,
+                //   color: Colors.grey.shade100,
+                // ),
+                child: Icon(
+                  Icons.settings_outlined,
+                  size: 30,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
