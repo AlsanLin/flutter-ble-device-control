@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../main_realmega.dart';
 import '../realmega/running_log_manager.dart';
 import 'pages/device_control_page.dart';
+import 'pages/settings_page.dart';
 
 /// K11-18 应用主入口
 class K1118App extends StatelessWidget {
@@ -26,23 +27,49 @@ class K1118App extends StatelessWidget {
             useMaterial3: true,
           ),
           // home: const DeviceControlPage(),
-          home: StreamBuilder<BluetoothState>(
-              stream: Stream.periodic(Duration(seconds: 5)).asyncExpand((event) {
-                Stream<BluetoothState> state = FlutterBlue.instance.state;
-                RunningLogManager.instance.addLog('请求蓝牙权限...');
-                return state;
-              }),
-              initialData: BluetoothState.on,
-              builder: (c, snapshot) {
-                final state = snapshot.data!;
-                if (state == BluetoothState.on) {
-                  return DeviceControlPage();
-                }
-                return BluetoothOffScreen(state: state,);
-              }),
+          initialRoute: '/',
+          getPages: [
+            GetPage(name: '/', page: () => const HomePage()),
+            GetPage(name: '/settings', page: () => const SettingsPage()),
+          ],
+          // home: StreamBuilder<BluetoothState>(
+          //     stream: Stream.periodic(Duration(seconds: 5)).asyncExpand((event) {
+          //       Stream<BluetoothState> state = FlutterBlue.instance.state;
+          //       RunningLogManager.instance.addLog('请求蓝牙权限...');
+          //       return state;
+          //     }),
+          //     initialData: BluetoothState.on,
+          //     builder: (c, snapshot) {
+          //       final state = snapshot.data!;
+          //       if (state == BluetoothState.on) {
+          //         return DeviceControlPage();
+          //       }
+          //       return BluetoothOffScreen(state: state,);
+          //     }),
         );
       },
     );
   }
 }
 
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<BluetoothState>(
+        stream: Stream.periodic(const Duration(seconds: 5)).asyncExpand((event) {
+          Stream<BluetoothState> state = FlutterBlue.instance.state;
+          RunningLogManager.instance.addLog('请求蓝牙权限...');
+          return state;
+        }),
+        initialData: BluetoothState.on,
+        builder: (c, snapshot) {
+          final state = snapshot.data!;
+          if (state == BluetoothState.on) {
+            return const DeviceControlPage();
+          }
+          return BluetoothOffScreen(state: state);
+        });
+  }
+}

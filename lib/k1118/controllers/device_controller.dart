@@ -827,6 +827,6 @@ class DeviceController extends GetxController {
   /// 打开设置页面
   void openSettings() {
     // TODO: 实现设置页面导航
-    Get.snackbar('提示', '设置功能待开发');
+    Get.toNamed('/settings');
   }
 }
