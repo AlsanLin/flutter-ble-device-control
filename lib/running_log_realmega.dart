@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:realmega_ota/constants.dart';
 import 'package:realmega_ota/realmega/back_to_bottom_or_top_widget.dart';
 import 'package:realmega_ota/realmega/back_to_top_widget.dart';
 import 'package:realmega_ota/util/log_util.dart';
 import 'package:realmega_ota/realmega/running_log_manager.dart';
+import 'package:share_plus/share_plus.dart';
+import 'dart:io';
 
 class RunningLogWidget extends StatefulWidget{
 
@@ -46,6 +49,27 @@ class _RunningLogState extends State<RunningLogWidget> with AutomaticKeepAliveCl
   void dispose() {
     super.dispose();
     // RunningLogManager.instance.close();
+  }
+  
+  // 将日志保存到文件并分享
+  Future<void> _shareLogs() async {
+    try {
+      // 获取临时目录
+      final tempDir = await getTemporaryDirectory();
+      final file = File('${tempDir.path}/running_logs.txt');
+      
+      // 将日志内容写入文件
+      final logsContent = _logs.join('\n');
+      await file.writeAsString(logsContent);
+      
+      // 使用share_plus分享文件
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: '运行日志',
+      );
+    } catch (e) {
+      Log.d('分享日志失败: $e');
+    }
   }
   
   @override

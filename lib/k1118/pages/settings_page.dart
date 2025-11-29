@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:realmega_ota/realmega/running_log_manager.dart';
+import 'package:share_plus/share_plus.dart';
+import 'dart:io';
 
 import '../../running_log_realmega.dart';
 import '../../realmega/running_log_manager.dart';
@@ -57,6 +61,30 @@ class SettingsPage extends StatelessWidget {
 class RunningLogPage extends StatelessWidget {
   const RunningLogPage({super.key});
 
+  // 将日志保存到文件并分享
+  Future<void> _shareLogs() async {
+    try {
+      // 获取临时目录
+      final tempDir = await getTemporaryDirectory();
+      final file = File('${tempDir.path}/running_logs.txt');
+      
+      // 获取日志内容
+      final logs = RunningLogManager.instance.getLogs();
+      
+      // 将日志内容写入文件
+      final logsContent = logs.join('\n');
+      await file.writeAsString(logsContent);
+      
+      // 使用share_plus分享文件
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: '运行日志',
+      );
+    } catch (e) {
+      // 错误处理可以在实际应用中添加
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -68,6 +96,12 @@ class RunningLogPage extends StatelessWidget {
             Get.back();
           },
         ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.send),
+            onPressed: _shareLogs,
+          ),
+        ],
       ),
       body: RunningLogWidget(),
     );
