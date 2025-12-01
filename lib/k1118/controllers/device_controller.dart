@@ -74,6 +74,12 @@ class DeviceController extends GetxController {
         _startScanning();
         _checkConnectedDevices();
       }
+    }).catchError((e) {
+      _startScanning();
+      _checkConnectedDevices();
+    }).onError((error, stackTrace) {
+      _startScanning();
+      _checkConnectedDevices();
     });
   }
 
