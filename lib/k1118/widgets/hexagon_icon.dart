@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-/// 六边形图标组件（用于设置按钮）
+/// Hexagon icon widget (used for settings button)
 class HexagonIcon extends StatelessWidget {
   final double size;
   final Color color;
@@ -25,7 +25,7 @@ class HexagonIcon extends StatelessWidget {
   }
 }
 
-/// 六边形绘制器
+/// Custom hexagon painter
 class _HexagonPainter extends CustomPainter {
   final Color color;
   final double size;
@@ -48,16 +48,16 @@ class _HexagonPainter extends CustomPainter {
     final radius = this.size / 2 * 0.8;
     final innerRadius = this.size / 2 * 0.5;
 
-    // 绘制外六边形
+    // Draw outer hexagon
     final outerPath = _createHexagonPath(center, radius);
     canvas.drawPath(outerPath, paint);
 
-    // 绘制内六边形
+    // Draw inner hexagon
     final innerPath = _createHexagonPath(center, innerRadius);
     canvas.drawPath(innerPath, innerPaint);
   }
 
-  /// 创建六边形路径
+  /// Creates a hexagon path
   Path _createHexagonPath(Offset center, double radius) {
     final path = Path();
     for (int i = 0; i < 6; i++) {

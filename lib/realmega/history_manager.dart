@@ -37,21 +37,21 @@ class HistoryManager{
 
     // if(true){
     //   List<HistoryInfo> temp = [];
-    //   HistoryInfo his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', '成功', '2023-05-26 21:19:33', '升级成功');
+    //   HistoryInfo his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', 'Success', '2023-05-26 21:19:33', 'UpdateSuccess');
     //   temp.add(his);
-    //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', '成功', '2023-05-26 21:19:33', '升级成功');
-    //   temp.add(his);
-    //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', '失败', '2023-05-26 21:19:33', 'mac地址不对');
-    //   temp.add(his);
-    //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', '成功', '2023-05-26 21:19:33', '升级成功');
+    //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', 'Success', '2023-05-26 21:19:33', 'UpdateSuccess');
     //   temp.add(his);
     //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', '失败', '2023-05-26 21:19:33', 'mac地址不对');
     //   temp.add(his);
-    //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', '成功', '2023-05-26 21:19:33', '升级成功');
+    //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', 'Success', '2023-05-26 21:19:33', 'UpdateSuccess');
     //   temp.add(his);
     //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', '失败', '2023-05-26 21:19:33', 'mac地址不对');
     //   temp.add(his);
-    //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', '成功', '2023-05-26 21:19:33', '升级成功');
+    //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', 'Success', '2023-05-26 21:19:33', 'UpdateSuccess');
+    //   temp.add(his);
+    //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', '失败', '2023-05-26 21:19:33', 'mac地址不对');
+    //   temp.add(his);
+    //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', 'Success', '2023-05-26 21:19:33', 'UpdateSuccess');
     //   temp.add(his);
     //   his = HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', '失败', '2023-05-26 21:19:33', 'mac地址不对');
     //   temp.add(his);
@@ -112,7 +112,7 @@ class HistoryManager{
     }
     file.writeAsString(notes, flush: true);
     if(file.existsSync()) {
-      Log.d('历史记录：$notes保存成功');
+      Log.d('History：$notesSaveSuccess');
     }
   }
 

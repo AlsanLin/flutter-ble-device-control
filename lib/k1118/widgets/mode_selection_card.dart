@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../controllers/device_controller.dart';
 import '../models/mode_model.dart';
 
-/// 模式选择卡片组件
+/// Mode selection card widget
 class ModeSelectionCard extends StatelessWidget {
   const ModeSelectionCard({super.key});
 
@@ -29,7 +29,7 @@ class ModeSelectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 顶部模式切换（驱蚊模式/香氛模式）
+          // Top mode switch (Mosquito Repellent / Aroma Diffuser)
           Obx(() => _ModeSegmentedControl(
                 selectedMode: controller.currentMode.value.currentMode,
                 onModeChanged: (mode) {
@@ -37,25 +37,25 @@ class ModeSelectionCard extends StatelessWidget {
                 },
               )),
           SizedBox(height: 16.h),
-          // 根据选中的模式显示对应的子模式选项
+          // Show sub-mode options based on selected mode
           Obx(() {
             final currentMode = controller.currentMode.value.currentMode;
 
             if (currentMode == ModeType.mosquitoRepellent) {
-              // 驱蚊模式：显示正常驱蚊和强力驱蚊
+              // Mosquito Repellent: show Normal / Strong
               return Column(
                 children: [
                   _SubModeItem(
-                    title: '正常驱蚊',
-                    description: '温和驱蚊，适合日常使用，有效驱赶蚊虫',
+                    title: 'Normal Repellent',
+                    description: 'Gentle repellent for daily use, effectively keeps mosquitoes away',
                     isSelected: controller.currentMode.value.mosquitoSubMode ==
                         MosquitoSubMode.normal,
                     onTap: () => controller.switchSubMode('normal'),
                   ),
                   SizedBox(height: 12.h),
                   _SubModeItem(
-                    title: '强力驱蚊',
-                    description: '高效驱蚊，适合蚊虫较多的环境，驱蚊效果更强',
+                    title: 'Strong Repellent',
+                    description: 'Powerful repellent for mosquito-heavy environments',
                     isSelected: controller.currentMode.value.mosquitoSubMode ==
                         MosquitoSubMode.strong,
                     onTap: () => controller.switchSubMode('strong'),
@@ -63,20 +63,20 @@ class ModeSelectionCard extends StatelessWidget {
                 ],
               );
             } else if (currentMode == ModeType.aroma) {
-              // 香氛模式：显示提神和安眠
+              // Aroma Diffuser: show Refreshing / Sleep
               return Column(
                 children: [
                   _SubModeItem(
-                    title: '提神',
-                    description: '清新香氛，提神醒脑，适合工作学习时使用',
+                    title: 'Refreshing',
+                    description: 'Fresh scent to energize, ideal for work and study',
                     isSelected: controller.currentMode.value.aromaSubMode ==
                         AromaSubMode.refreshing,
                     onTap: () => controller.switchSubMode('refreshing'),
                   ),
                   SizedBox(height: 12.h),
                   _SubModeItem(
-                    title: '安眠',
-                    description: '舒缓香氛，放松身心，有助于改善睡眠质量',
+                    title: 'Sleep',
+                    description: 'Soothing scent to relax, helps improve sleep quality',
                     isSelected: controller.currentMode.value.aromaSubMode ==
                         AromaSubMode.sleep,
                     onTap: () => controller.switchSubMode('sleep'),
@@ -84,12 +84,12 @@ class ModeSelectionCard extends StatelessWidget {
                 ],
               );
             } else {
-              // 其他模式：显示功能开发中提示
+              // Other: show under-development notice
               return Container(
                 padding: EdgeInsets.symmetric(vertical: 64.h),
                 child: Center(
                   child: Text(
-                    '功能开发中，敬请期待',
+                    'Feature under development, stay tuned',
                     style: TextStyle(
                       fontSize: 14.sp,
                       color: Colors.grey.shade600,
@@ -105,7 +105,7 @@ class ModeSelectionCard extends StatelessWidget {
   }
 }
 
-/// 模式分段控制器（驱蚊模式/香氛模式/其他模式）
+/// Segmented mode controller (Mosquito / Aroma / Other)
 class _ModeSegmentedControl extends StatelessWidget {
   final ModeType selectedMode;
   final Function(ModeType) onModeChanged;
@@ -127,7 +127,7 @@ class _ModeSegmentedControl extends StatelessWidget {
           Container(
             width: 30.w,
           ),
-          // 驱蚊模式按钮
+          // Mosquito Repellent button
           Expanded(
             child: GestureDetector(
               onTap: () => onModeChanged(ModeType.mosquitoRepellent),
@@ -144,7 +144,7 @@ class _ModeSegmentedControl extends StatelessWidget {
                 ),
                 child: Center(
                   child: Text(
-                    '驱蚊模式',
+                    'Mosquito Repellent',
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w500,
@@ -155,7 +155,7 @@ class _ModeSegmentedControl extends StatelessWidget {
               ),
             ),
           ),
-          // 香氛模式按钮
+          // Aroma Diffuser button
           Expanded(
             child: GestureDetector(
               onTap: () => onModeChanged(ModeType.aroma),
@@ -169,7 +169,7 @@ class _ModeSegmentedControl extends StatelessWidget {
                 ),
                 child: Center(
                   child: Text(
-                    '香氛模式',
+                    'Aroma Diffuser',
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w500,
@@ -180,7 +180,7 @@ class _ModeSegmentedControl extends StatelessWidget {
               ),
             ),
           ),
-          // 其他模式按钮
+          // Other button
           Expanded(
             child: GestureDetector(
               onTap: () => onModeChanged(ModeType.other),
@@ -197,7 +197,7 @@ class _ModeSegmentedControl extends StatelessWidget {
                 ),
                 child: Center(
                   child: Text(
-                    '其他模式',
+                    'Other',
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w500,
@@ -217,7 +217,7 @@ class _ModeSegmentedControl extends StatelessWidget {
   }
 }
 
-/// 子模式选项项
+/// Sub-mode option item
 class _SubModeItem extends StatelessWidget {
   final String title;
   final String description;
@@ -271,7 +271,7 @@ class _SubModeItem extends StatelessWidget {
               ),
             ),
             SizedBox(width: 12.w),
-            // 选中指示器（绿色圆形单选按钮）
+            // Selection indicator (green circular radio)
             Container(
               width: 20.w,
               height: 20.w,

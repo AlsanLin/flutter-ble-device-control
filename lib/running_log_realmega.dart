@@ -51,24 +51,24 @@ class _RunningLogState extends State<RunningLogWidget> with AutomaticKeepAliveCl
     // RunningLogManager.instance.close();
   }
   
-  // 将日志保存到文件并分享
+  // 将LogSave到文件并Share
   Future<void> _shareLogs() async {
     try {
       // 获取临时目录
       final tempDir = await getTemporaryDirectory();
       final file = File('${tempDir.path}/running_logs.txt');
       
-      // 将日志内容写入文件
+      // 将Log内容写入文件
       final logsContent = _logs.join('\n');
       await file.writeAsString(logsContent);
       
-      // 使用share_plus分享文件
+      // 使用share_plusShare文件
       await Share.shareXFiles(
         [XFile(file.path)],
-        text: '运行日志',
+        text: 'Running Log',
       );
     } catch (e) {
-      Log.d('分享日志失败: $e');
+      Log.d('ShareLog失败: $e');
     }
   }
   
@@ -93,7 +93,7 @@ class _RunningLogState extends State<RunningLogWidget> with AutomaticKeepAliveCl
                   },
                   itemCount: _logs.length
               ),
-              ///返回顶部按钮，传入控制器
+              ///Back顶部按钮，传入控制器
               BackToBottomOrTop(listviewController, bottom: 20,),
             ])),
       onPointerMove: (event){

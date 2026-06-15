@@ -39,7 +39,7 @@ class _SettingAndFilterState extends State<SettingAndFilterWidget>{
       _advNameFilter = value.putIfAbsent('advNameFilter', () => '');
       SettingAndFilterManager.instance.advNameFilter = _advNameFilter;
       SettingAndFilterManager.instance.addressFilter = _addressFilter;
-      //读取到数据后设置数据更新UI
+      //读取到数据后Settings数据更新UI
       setState(() {
 
       });
@@ -64,7 +64,7 @@ class _SettingAndFilterState extends State<SettingAndFilterWidget>{
       SettingAndFilterManager.instance.macCode = _macCode;
       SettingAndFilterManager.instance.creditCode = _creditCode;
       SettingAndFilterManager.instance.isBondCheck = _isBondCheck;
-      //读取到数据后设置数据更新UI
+      //读取到数据后Settings数据更新UI
       setState(() {
 
       });
@@ -119,7 +119,7 @@ class _SettingAndFilterState extends State<SettingAndFilterWidget>{
         Expanded(child: TextField(
           autofocus: false,
           controller: TextEditingController.fromValue(TextEditingValue(
-            // 设置内容
+            // Settings内容
               text: _addressFilter,
               // 保持光标在最后
               selection: TextSelection.fromPosition(TextPosition(
@@ -164,7 +164,7 @@ class _SettingAndFilterState extends State<SettingAndFilterWidget>{
         Expanded(child: TextField(
           autofocus: false,
           controller: TextEditingController.fromValue(TextEditingValue(
-            // 设置内容
+            // Settings内容
               text: _advNameFilter,
               // 保持光标在最后
               selection: TextSelection.fromPosition(TextPosition(
@@ -210,7 +210,7 @@ class _SettingAndFilterState extends State<SettingAndFilterWidget>{
         Expanded(child: TextField(
           autofocus: false,
           controller: TextEditingController.fromValue(TextEditingValue(
-            // 设置内容
+            // Settings内容
               text: _macCode,
               // 保持光标在最后
               selection: TextSelection.fromPosition(TextPosition(
@@ -258,7 +258,7 @@ class _SettingAndFilterState extends State<SettingAndFilterWidget>{
         Expanded(child: TextField(
           autofocus: false,
           controller: TextEditingController.fromValue(TextEditingValue(
-            // 设置内容
+            // Settings内容
               text: _creditCode,
               // 保持光标在最后
               selection: TextSelection.fromPosition(TextPosition(
@@ -347,7 +347,7 @@ class _SettingAndFilterState extends State<SettingAndFilterWidget>{
             Expanded(child: TextField(
               autofocus: false,
               controller: TextEditingController.fromValue(TextEditingValue(
-                // 设置内容
+                // Settings内容
                   text: _filePath,
                   // 保持光标在最后
                   selection: TextSelection.fromPosition(TextPosition(
@@ -385,7 +385,7 @@ class _SettingAndFilterState extends State<SettingAndFilterWidget>{
         ),
         Container(
           margin: const EdgeInsets.only(left: 140),
-          child: const Text('注意：不同升级文件不能用相同文件名称', style: TextStyle(fontSize: 12,color: Colors.black26),),
+          child: const Text('注意：不同Update文件不能用相同文件名称', style: TextStyle(fontSize: 12,color: Colors.black26),),
         ),
       ],
     );
@@ -401,7 +401,7 @@ class _SettingAndFilterState extends State<SettingAndFilterWidget>{
 
 
   Future<void> _pickOtaFile() async {
-    Log.d('选择升级文件');
+    Log.d('选择Update文件');
     FilePicker.platform.pickFiles().then((result) async {
       if (result != null) {
         Log.d('选择文件：$result');
@@ -424,13 +424,13 @@ class _SettingAndFilterState extends State<SettingAndFilterWidget>{
     }).onError((error, stackTrace) {
       Log.d('选择文件报错:$stackTrace');
     }).catchError((onError){
-      Log.d('选择文件异常：$onError');
+      Log.d('选择文件Error：$onError');
     });
     // FilePickerResult? result = await FilePicker.platform.pickFiles();
 
 
     //else {
-    //Fluttertoast.showToast(msg: "请选择OTA升级文件");
+    //Fluttertoast.showToast(msg: "请选择OTAUpdate文件");
     //}
   }
 

@@ -95,11 +95,11 @@ class _BleState extends State<BleWidget>{
       }else {
         widget.result.device.requestMtu(247)
             .whenComplete(() => _discoverServices())
-            .then((value) => RunningLogManager.instance.addLog('请求mtu成功'))
+            .then((value) => RunningLogManager.instance.addLog('请求mtuSuccess'))
             .onError((error, stackTrace) =>
             RunningLogManager.instance.addLog('请求mtu报错：$error'))
             .catchError((err) =>
-            RunningLogManager.instance.addLog('请求mtu异常：$err'));
+            RunningLogManager.instance.addLog('请求mtuError：$err'));
       }
     });
   }
@@ -117,7 +117,7 @@ class _BleState extends State<BleWidget>{
     }
     Fluttertoast.showToast(msg: '服务查找中，请稍后...');
     Future.delayed(const Duration(milliseconds: 1000), (){
-      RunningLogManager.instance.addLog('开始刷新服务');
+      RunningLogManager.instance.addLog('开始Refresh服务');
       _findCount += 1;
       widget.result.device.discoverServices().then((value) {
         // if(_services == value){
@@ -224,7 +224,7 @@ class _BleState extends State<BleWidget>{
         return ElevatedButton(
           child: const Text('CONNECT'),
           onPressed: () {
-            Log.d("设备未连接，点击连接");
+            Log.d("设备Disconnected，点击连接");
             _connectToDevice(false);
             // widget.onTap();
           },
@@ -233,7 +233,7 @@ class _BleState extends State<BleWidget>{
         return ElevatedButton(
           child: const Text('DISCONNECT'),
           onPressed: () {
-            Log.d("设备已连接，点击断开");
+            Log.d("设备Connected，点击断开");
             BleManager.disconnect(widget.result.device);
             _state = BluetoothDeviceState.disconnected;
             // _serviceDiscovered = false;

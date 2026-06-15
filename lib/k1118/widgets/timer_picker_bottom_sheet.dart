@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-/// 底部弹窗时间选择器
+/// Bottom sheet timer picker
 class TimerPickerBottomSheet extends StatefulWidget {
-  /// 当前选中的小时数
+  /// Currently selected hours
   final int initialHours;
 
-  /// 最小小时数
+  /// Minimum hours
   final int minHours;
 
-  /// 最大小时数
+  /// Maximum hours
   final int maxHours;
 
-  /// 确认回调
+  /// Confirm callback
   final Function(int hours) onConfirm;
 
-  /// 取消回调（可选，可通过点击外部区域关闭）
+  /// Cancel callback (optional; tap outside to dismiss)
   final VoidCallback? onCancel;
 
   const TimerPickerBottomSheet({
@@ -39,18 +39,18 @@ class _TimerPickerBottomSheetState extends State<TimerPickerBottomSheet> {
   void initState() {
     super.initState();
     _selectedHours = widget.initialHours;
-    // 生成小时列表
+    // Generate hours list
     _hoursList = List.generate(
       widget.maxHours - widget.minHours + 1,
       (index) => widget.minHours + index,
     );
   }
 
-  /// 处理项点击
+  /// Handles item tap
   void _handleItemTap(int hours) {
-    // 执行回调
+    // Execute callback
     widget.onConfirm(hours);
-    // 关闭弹窗
+    // Close sheet
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     }
@@ -73,7 +73,7 @@ class _TimerPickerBottomSheetState extends State<TimerPickerBottomSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 时间选择列表
+          // Time picker list
           Flexible(
             child: ListView.builder(
               shrinkWrap: true,
@@ -97,7 +97,7 @@ class _TimerPickerBottomSheetState extends State<TimerPickerBottomSheet> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '$hours小时',
+                          '$hoursHours',
                           style: TextStyle(
                             fontSize: 16.sp,
                             color: isSelected

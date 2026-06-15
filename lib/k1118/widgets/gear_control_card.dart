@@ -5,7 +5,7 @@ import '../controllers/device_controller.dart';
 import '../models/gear_model.dart';
 import 'timer_picker_bottom_sheet.dart';
 
-/// 档位控制卡片组件
+/// Gear control card widget
 class GearControlCard extends StatelessWidget {
   const GearControlCard({super.key});
 
@@ -30,9 +30,9 @@ class GearControlCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 标题
+          // Title
           Text(
-            '档位控制',
+            'Gear Control',
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.bold,
@@ -40,7 +40,7 @@ class GearControlCard extends StatelessWidget {
             ),
           ),
           SizedBox(height: 12.h),
-          // 档位列表
+          // Gear list
           Obx(() => ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -51,7 +51,7 @@ class GearControlCard extends StatelessWidget {
                   return _GearItem(
                     gear: gear,
                     onTap: () {
-                      // 选中档位并发送工作模式设置
+                      // Select gear and send work mode settings
                       controller.selectGearAndSetWorkMode(gear.number);
                     },
                     onModify: () {
@@ -65,13 +65,13 @@ class GearControlCard extends StatelessWidget {
     );
   }
 
-  /// 显示修改对话框
+  /// Shows edit dialog
   void _showModifyDialog(
     BuildContext context,
     DeviceController controller,
     GearModel gear,
   ) {
-    // 根据档位颜色确定取值范围
+    // Determine range based on gear color
     int minHours;
     int maxHours;
 
@@ -93,7 +93,7 @@ class GearControlCard extends StatelessWidget {
         maxHours = 24;
     }
 
-    // 确保当前值在范围内
+    // Ensure current value is in range
     final currentHours = gear.timerHours.clamp(minHours, maxHours);
 
     showModalBottomSheet(
@@ -105,16 +105,16 @@ class GearControlCard extends StatelessWidget {
         minHours: minHours,
         maxHours: maxHours,
         onConfirm: (hours) async {
-          // 更新档位定时（会同时更新本地状态和发送到设备）
+          // Update gear timer (local state + send to device)
           await controller.updateGearTimer(gear.number, hours);
-          Get.snackbar('提示', '定时已修改为${hours}小时');
+          Get.snackbar('Info', 'Timer set to ${hours} hours');
         },
       ),
     );
   }
 }
 
-/// 档位项组件
+/// Gear item widget
 class _GearItem extends StatelessWidget {
   final GearModel gear;
   final VoidCallback onTap;
@@ -126,7 +126,7 @@ class _GearItem extends StatelessWidget {
     required this.onModify,
   });
 
-  /// 获取颜色
+  /// Gets color
   Color _getColor(String colorName) {
     switch (colorName) {
       case 'green':
@@ -140,7 +140,7 @@ class _GearItem extends StatelessWidget {
     }
   }
 
-  /// 获取背景颜色
+  /// Gets background color
   Color _getBackgroundColor(String colorName) {
     switch (colorName) {
       case 'green':
@@ -173,7 +173,7 @@ class _GearItem extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // 档位编号圆圈
+            // Gear number circle
             Container(
               width: 32.w,
               height: 32.w,
@@ -193,7 +193,7 @@ class _GearItem extends StatelessWidget {
               ),
             ),
             SizedBox(width: 12.w),
-            // 档位名称和定时信息
+            // Gear name and timer info
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,7 +208,7 @@ class _GearItem extends StatelessWidget {
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    '当前定时: ${gear.timerHours}小时',
+                    'Timer: ${gear.timerHours} hours',
                     style: TextStyle(
                       fontSize: 12.sp,
                       color: Colors.grey.shade600,
@@ -217,7 +217,7 @@ class _GearItem extends StatelessWidget {
                 ],
               ),
             ),
-            // 修改按钮（OutlinedButton本身会阻止事件冒泡）
+            // Edit button (OutlinedButton prevents event bubbling)
             OutlinedButton(
               onPressed: onModify,
               style: OutlinedButton.styleFrom(
@@ -228,7 +228,7 @@ class _GearItem extends StatelessWidget {
                 ),
               ),
               child: Text(
-                '修改',
+                'Edit',
                 style: TextStyle(
                   fontSize: 14.sp,
                   color: Colors.black87,

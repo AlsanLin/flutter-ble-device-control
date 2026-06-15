@@ -3,10 +3,10 @@ import 'dart:async';
 class OtaManagerEx{
 
   String chipRom = '';//芯片型号
-  String chipVersion = '';//芯片版本号
-  String softRom = '';//rom版本号
-  String softVersion = '';//升级软件版本号
-  String softSize = '';//升级软件大小
+  String chipVersion = '';//芯片Version号
+  String softRom = '';//romVersion号
+  String softVersion = '';//Update软件Version号
+  String softSize = '';//Update软件大小
 
   final StreamController<int> progressController = StreamController.broadcast();
   Stream<int> get progress => progressController.stream.asBroadcastStream();

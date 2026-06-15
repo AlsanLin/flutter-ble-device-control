@@ -1,18 +1,18 @@
-/// 档位模型
+/// Gear model representing a device intensity level.
 class GearModel {
-  /// 档位编号
+  /// Gear number (1=Green, 2=Yellow, 3=White)
   final int number;
-  
-  /// 档位名称
+
+  /// Display name of the gear level
   final String name;
-  
-  /// 档位颜色（绿、黄、白等）
+
+  /// Color associated with the gear (green, yellow, white, etc.)
   final String color;
-  
-  /// 当前定时时长（小时）
+
+  /// Current countdown timer duration in hours
   final int timerHours;
-  
-  /// 是否选中
+
+  /// Whether this gear level is currently selected
   final bool isSelected;
 
   GearModel({
@@ -23,7 +23,7 @@ class GearModel {
     this.isSelected = false,
   });
 
-  /// 复制并更新属性
+  /// Creates a copy with optionally updated properties.
   GearModel copyWith({
     int? number,
     String? name,
@@ -40,4 +40,3 @@ class GearModel {
     );
   }
 }
-

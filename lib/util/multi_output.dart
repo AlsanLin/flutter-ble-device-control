@@ -23,15 +23,15 @@ class CustomMultiOutput extends LogOutput {
   @override
   Future<void> init() async {
     if(!file.existsSync()){
-      RunningLogManager.instance.addLog('创建日志文件:${file.path}开始');
+      RunningLogManager.instance.addLog('创建Log文件:${file.path}开始');
       file.createSync(recursive: true);
       _sink = file.openWrite(
         mode: overrideExisting ? FileMode.writeOnly : FileMode.writeOnlyAppend,
         encoding: encoding,
       );
-      RunningLogManager.instance.addLog('创建日志文件:${file.path}结束');
+      RunningLogManager.instance.addLog('创建Log文件:${file.path}结束');
     }else{
-      RunningLogManager.instance.addLog('日志文件已存在:${file.path}');
+      RunningLogManager.instance.addLog('Log文件已存在:${file.path}');
     }
     _sink = file.openWrite(
       mode: overrideExisting ? FileMode.writeOnly : FileMode.writeOnlyAppend,

@@ -1,58 +1,54 @@
-/// 模式类型枚举
+/// Mode type enumeration for the device.
 enum ModeType {
-  /// 驱蚊模式
-  mosquitoRepellent,
-
-  /// 香氛模式
+  /// Mosquito repellent mode
+  mosquito,
+  /// Fragrance (aroma) diffuser mode
   aroma,
-
-  /// 其他模式
+  /// Other / unknown mode
   other,
 }
 
-/// 驱蚊子模式类型
+/// Sub-mode types for mosquito repellent mode.
 enum MosquitoSubMode {
-  /// 正常驱蚊
+  /// Normal mosquito repellent (100-110°C)
   normal,
-
-  /// 强力驱蚊
+  /// Strong mosquito repellent (110-120°C)
   strong,
 }
 
-/// 香氛子模式类型
+/// Sub-mode types for fragrance diffuser mode.
 enum AromaSubMode {
-  /// 提神
+  /// Refreshing / energizing (80-85°C)
   refreshing,
-
-  /// 安眠
+  /// Sleep / relaxation (85-90°C)
   sleep,
 }
 
-/// 模式模型
+/// Mode model holding the current device mode and sub-mode state.
 class ModeModel {
-  /// 当前模式类型
-  final ModeType currentMode;
+  /// Current operating mode type
+  final ModeType type;
 
-  /// 当前驱蚊子模式（仅在驱蚊模式下有效）
+  /// Current mosquito sub-mode (valid only when mode is mosquito)
   final MosquitoSubMode? mosquitoSubMode;
 
-  /// 当前香氛子模式（仅在香氛模式下有效）
+  /// Current aroma sub-mode (valid only when mode is aroma)
   final AromaSubMode? aromaSubMode;
 
   ModeModel({
-    required this.currentMode,
+    required this.type,
     this.mosquitoSubMode,
     this.aromaSubMode,
   });
 
-  /// 复制并更新属性
+  /// Creates a copy with optionally updated properties.
   ModeModel copyWith({
-    ModeType? currentMode,
+    ModeType? type,
     MosquitoSubMode? mosquitoSubMode,
     AromaSubMode? aromaSubMode,
   }) {
     return ModeModel(
-      currentMode: currentMode ?? this.currentMode,
+      type: type ?? this.type,
       mosquitoSubMode: mosquitoSubMode ?? this.mosquitoSubMode,
       aromaSubMode: aromaSubMode ?? this.aromaSubMode,
     );

@@ -44,7 +44,7 @@ class _RealmegaAppState extends State<RealmegaApp>{
     Log.init();
 
     // _timer = Timer.periodic(const Duration(seconds: 2), (timer) {
-    //   RunningLogManager.instance.addLog('请求蓝牙权限...');
+    //   RunningLogManager.instance.addLog('Requesting Bluetooth permission...');
     //   BleManager.getState().listen((event) {
     //     if(event == BluetoothState.on){
     //       _timer?.cancel();
@@ -60,7 +60,7 @@ class _RealmegaAppState extends State<RealmegaApp>{
         onWillPop: () async {
           if (_lastPressedAt == null ||
               DateTime.now().difference(_lastPressedAt!) > Duration(seconds: 1)) {
-            //两次点击间隔超过1秒则重新计时
+            // Reset timer if interval between clicks > 1 second
             _lastPressedAt = DateTime.now();
             return false;
           }
@@ -82,7 +82,7 @@ class _RealmegaAppState extends State<RealmegaApp>{
           home: StreamBuilder<BluetoothState>(
               stream: Stream.periodic(Duration(seconds: 5)).asyncExpand((event) {
                 Stream<BluetoothState> state = FlutterBlue.instance.state;
-                RunningLogManager.instance.addLog('请求蓝牙权限...');
+                RunningLogManager.instance.addLog('Requesting Bluetooth permission...');
                 return state;
               }),
               initialData: BluetoothState.on,
@@ -132,7 +132,7 @@ class _FindDevicesScreenState extends State<FindDevicesScreen>{
     _pageController = PageController(initialPage: _tabIndex, keepPage: true);
 
     // Timer.periodic(const Duration(seconds: 5), (timer) {
-    //   HistoryManager.instance.saveHistory(HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', '成功', '2023-05-26 21:19:33', '升级成功'));
+    //   HistoryManager.instance.saveHistory(HistoryInfo(1, "ble_ota", 'bb:ee:cc:dd:ff:12', 'Success', '2023-05-26 21:19:33', 'Update successful'));
     // });
   }
 
@@ -203,7 +203,7 @@ class _FindDevicesScreenState extends State<FindDevicesScreen>{
     if(_tabIndex == 1){
       return <Widget>[TextButton(
           onPressed: () {
-            // Fluttertoast.showToast(msg: '清空历史记录');
+            // Fluttertoast.showToast(msg: 'History cleared');
             HistoryManager.instance.clearHistory();
           },
           child: Text(
@@ -268,7 +268,7 @@ class BluetoothOffScreen extends StatelessWidget {
             SizedBox(height: 10.h),
             Text(
               //'BLE Device ${state != null ? 'not open' : 'disabled'}.',
-              '蓝牙状态不可用,请打开蓝牙',
+              'Bluetooth unavailable. Please enable Bluetooth',
               style: Theme
                   .of(context)
                   .primaryTextTheme
@@ -278,7 +278,7 @@ class BluetoothOffScreen extends StatelessWidget {
             SizedBox(height: 10.h),
             // ElevatedButton(onPressed: () async {
             //   FlutterBlue.instance.state;
-            // }, child: Text('重新检查'))
+            // }, child: Text('Retry'))
           ],
         ),
       ),

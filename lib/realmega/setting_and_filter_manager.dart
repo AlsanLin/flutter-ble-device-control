@@ -68,7 +68,7 @@ class SettingAndFilterManager{
 
     file.writeAsString(data, flush: true);
     if(file.existsSync()) {
-      Log.d('数据：$data保存成功');
+      Log.d('数据：$dataSaveSuccess');
     }
   }
 

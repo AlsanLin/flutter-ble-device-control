@@ -9,56 +9,56 @@ import '../models/mode_model.dart';
 import '../protocol/ble_communication.dart';
 import '../protocol/ble_protocol.dart';
 
-/// 设备控制器 - 管理设备连接状态、模式选择和档位控制
+/// Device controller — manages BLE connection state, mode selection, and gear control
 class DeviceController extends GetxController {
-  // ==================== 设备连接状态 ====================
-  /// 设备名称
+  // ==================== Connection State ====================
+  /// Device name
   final RxString deviceName = 'UNKNOW'.obs;
 
-  /// 是否已连接
+  /// Connection status flag
   final RxBool isConnected = false.obs;
 
-  /// 当前连接的蓝牙设备
+  /// Currently connected BluetoothDevice
   BluetoothDevice? _connectedDevice;
 
-  /// 扫描结果订阅
+  /// BLE scan results subscription
   StreamSubscription<List<ScanResult>>? _scanSubscription;
 
-  /// 设备状态订阅
+  /// Device state subscription
   StreamSubscription<BluetoothDeviceState>? _deviceStateSubscription;
 
-  /// 蓝牙通信实例
+  /// BLE communication instance
   BleCommunication? _bleCommunication;
 
-  // ==================== 模式选择 ====================
-  /// 当前模式
-  /// 子模式默认为 null（不选中），只有通过蓝牙温度指令才能设置子模式
+  // ==================== Mode Selection ====================
+  /// Current operating mode
+  /// Sub-mode defaults to null; only set via BLE temperature command
   final Rx<ModeModel> currentMode = ModeModel(
     currentMode: ModeType.mosquitoRepellent,
     mosquitoSubMode: null,
     aromaSubMode: null,
   ).obs;
 
-  // ==================== 档位控制 ====================
-  /// 档位列表
+  // ==================== Gear Control ====================
+  /// Available gear levels
   final RxList<GearModel> gears = <GearModel>[
     GearModel(
       number: 1,
-      name: '绿档',
+      name: 'Green',
       color: 'green',
       timerHours: 1,
       isSelected: false,
     ),
     GearModel(
       number: 2,
-      name: '黄档',
+      name: 'Yellow',
       color: 'yellow',
       timerHours: 9,
       isSelected: false,
     ),
     GearModel(
       number: 3,
-      name: '白档',
+      name: 'White',
       color: 'white',
       timerHours: 17,
       isSelected: false,
@@ -91,20 +91,20 @@ class DeviceController extends GetxController {
     super.onClose();
   }
 
-  // ==================== 蓝牙相关方法 ====================
+  // ==================== BLE Methods ====================
 
-  /// 开始扫描蓝牙设备
+  /// Starts scanning for nearby BLE devices
   void _startScanning() {
-    // 开始扫描
+    // Start scanning
     FlutterBlue.instance.startScan();
 
-    // 监听扫描结果
+    // Listen for scan results
     _scanSubscription =
         FlutterBlue.instance.scanResults.listen((scanResults) async {
       for (var result in scanResults) {
-        // 检查 manufacturerData 中的 mfg_id
+        // Check manufacturerData for mfg_id
         if (_isTargetDevice(result)) {
-          // 找到目标设备，停止扫描并连接
+          // Found target device; stop scan and connect
           FlutterBlue.instance.stopScan();
           await Future.delayed(Duration(milliseconds: 2000));
           _connectToDevice(result.device);
@@ -114,34 +114,34 @@ class DeviceController extends GetxController {
     });
   }
 
-  /// 检查是否是目标设备
+  /// Checks whether a scan result matches the target device
   ///
-  /// 目标设备条件：
-  /// - mfg_id = 0xFF008001（32位）
-  /// - pid = 0x80a01118（32位）
+  /// Target device criteria:
+  /// - mfg_id = 0xFF008001 (32-bit)
+  /// - pid = 0x80a01118 (32-bit)
   ///
-  /// 根据协议文档，广播数据结构（packed，无填充）：
+  /// Broadcast data structure per protocol spec (packed, no padding):
   /// ```c
   /// #define MFG_CODE  0xFF008001
   /// #define PID       0x80a01118
   /// typedef struct {
-  ///     uint32_t mfg_id;   // 0xFF008001 (小端序: 01 80 00 FF)
-  ///     uint32_t pid;      // 0x80a01118 (小端序: 18 11 A0 80)
-  ///     uint8_t mac[6];    // MAC地址 (6字节)
+  ///     uint32_t mfg_id;   // 0xFF008001 (little-endian: 01 80 00 FF)
+  ///     uint32_t pid;      // 0x80a01118 (little-endian: 18 11 A0 80)
+  ///     uint8_t mac[6];    // MAC address (6 bytes)
   /// } __attribute__((packed, aligned(1))) adv_mfg_t;
   /// ```
   ///
-  /// 在 BLE 广播中，manufacturerData 的 key 是 16 位 manufacturer ID。
-  /// 对于 32 位的 mfg_id (0xFF008001)：
-  /// - key 通常是 mfg_id 的高 16 位：0xFF00
-  /// - value 的前 2 字节是 mfg_id 的低 16 位：0x8001 (小端序: 01 80)
-  /// - value 接下来 4 字节是 pid：0x80a01118 (小端序: 18 11 A0 80)
-  /// - value 最后 6 字节是 MAC 地址
+  /// In BLE advertising, manufacturerData key is a 16-bit manufacturer ID.
+  /// For 32-bit mfg_id (0xFF008001):
+  /// - key is upper 16 bits: 0xFF00
+  /// - first 2 value bytes are mfg_id lower 16 bits: 0x8001 (little-endian: 01 80)
+  /// - next 4 bytes are pid: 0x80a01118 (little-endian: 18 11 A0 80)
+  /// - last 6 bytes are MAC address
   ///
-  /// 所以完整的数据格式应该是：
+  /// Full data format:
   /// - key: 0xFF00
-  /// - value: [0x01, 0x80, 0x18, 0x11, 0xA0, 0x80, ...MAC地址...]
-  ///           └─mfg_id低16位─┘ └───────pid 4字节──────┘ └─MAC 6字节─┘
+  /// - value: [0x01, 0x80, 0x18, 0x11, 0xA0, 0x80, ...MAC...]
+  ///           └─mfg_id lower 16 bits─┘ └───────pid 4 bytes───────┘ └─MAC 6 bytes─┘
   bool _isTargetDevice(ScanResult result) {
     final manufacturerData = result.advertisementData.manufacturerData;
 
@@ -149,44 +149,44 @@ class DeviceController extends GetxController {
       return false;
     }
 
-    // 打印所有广播数据
-    RunningLogManager.instance.addLog('========== 扫描到设备 ==========');
+    // Log all advertising data
+    RunningLogManager.instance.addLog('========== Device Found ==========');
     RunningLogManager.instance.addLog(
-        '设备名称: ${result.device.name.isEmpty ? result.device.id.toString() : result.device.name}');
-    RunningLogManager.instance.addLog('设备ID: ${result.device.id}');
+        'Device name: ${result.device.name.isEmpty ? result.device.id.toString() : result.device.name}');
+    RunningLogManager.instance.addLog('Device ID: ${result.device.id}');
     RunningLogManager.instance.addLog('RSSI: ${result.rssi}');
     RunningLogManager.instance.addLog('Manufacturer Data:');
 
-    // 遍历所有 manufacturerData
+    // Iterate all manufacturerData entries
     for (var entry in manufacturerData.entries) {
-      final mfgIdKey = entry.key.toRadixString(16).toUpperCase(); // 16位 key
+      final mfgIdKey = entry.key.toRadixString(16).toUpperCase(); // 16-bit key
       final data = entry.value
           .map((b) => b.toRadixString(16).toUpperCase())
-          .join(''); // 数据字节数组
+          .join(''); // Byte array
 
       RunningLogManager.instance.addLog('  key: ${mfgIdKey}');
       RunningLogManager.instance.addLog('  value:${data}');
 
-      // 方案1（主要方案）：key 是 0xFF00，数据前2字节是 mfg_id 的低16位，接下来4字节是 pid
+      // Method 1 (primary): key = 0xFF00, first 2 bytes = mfg_id lower 16 bits, next 4 bytes = pid
       if (mfgIdKey == '8001' && data.contains("1811A080")) {
-        // 找到目标设备，更新设备名称
+        // Found target device; update device name
         final deviceName = result.device.name.isNotEmpty
             ? result.device.name
             : result.device.id.toString();
         this.deviceName.value = deviceName;
-        RunningLogManager.instance.addLog('  ✓ 通过pid找到目标设备！设备名称: $deviceName');
+        RunningLogManager.instance.addLog('  [OK] Target found by PID. Name: $deviceName');
         return true;
       }
     }
 
-    // 如果通过 mfg_id 和 pid 找不到目标设备，则检查设备名称
-    // 如果设备名称以 "K11-18" 开头，也认为该设备是目标设备
+    // Fallback: check device name if mfg_id + pid match fails
+    // If device name starts with "K11-18", treat as target
     final deviceName = result.device.name.isNotEmpty
         ? result.device.name
         : result.device.id.toString();
 
     if (deviceName.startsWith('K11-18')) {
-      RunningLogManager.instance.addLog('  ✓ 通过设备名称找到目标设备！设备名称: $deviceName');
+      RunningLogManager.instance.addLog('  [OK] Target found by name. Name: $deviceName');
       this.deviceName.value = deviceName;
       return true;
     }
@@ -195,36 +195,36 @@ class DeviceController extends GetxController {
     return false;
   }
 
-  /// 连接到设备
+  /// Connects to the identified target device
   Future<void> _connectToDevice(BluetoothDevice device) async {
     try {
       _connectedDevice = device;
 
-      // 监听设备连接状态
+      // Monitor connection state
       _deviceStateSubscription?.cancel();
       _deviceStateSubscription = device.state.listen((state) {
         _updateConnectionState(state);
       });
 
-      // 连接设备
+      // Connect to device
       await device.connect();
     } catch (e) {
-      Get.snackbar('连接失败', '无法连接到设备: $e');
+      Get.snackbar('Connection Failed', 'Cannot connect: $e');
       _connectedDevice = null;
       isConnected.value = false;
     }
   }
 
-  /// 更新连接状态
+  /// Updates the connection state and performs post-connect actions
   void _updateConnectionState(BluetoothDeviceState state) {
-    RunningLogManager.instance.addLog('设备连接状态: $state');
+    RunningLogManager.instance.addLog('Device state: $state');
     switch (state) {
       case BluetoothDeviceState.connected:
         if (isConnected.value) {
           return;
         }
         isConnected.value = true;
-        // 连接成功后初始化通信并获取温度
+        // After connection: init communication + fetch temperature
         _initializeCommunication();
         break;
       case BluetoothDeviceState.disconnected:
@@ -233,13 +233,13 @@ class DeviceController extends GetxController {
         }
         isConnected.value = false;
 
-        // 清除子模式选中状态
+        // Clear sub-mode selection
         currentMode.value = currentMode.value.copyWith(
           mosquitoSubMode: null,
           aromaSubMode: null,
         );
 
-        // 清除档位选中状态
+        // Clear gear selection
         for (int i = 0; i < gears.length; i++) {
           gears[i] = gears[i].copyWith(isSelected: false);
         }
@@ -248,52 +248,52 @@ class DeviceController extends GetxController {
         // _connectedDevice = null;
         // _bleCommunication?.dispose();
         // _bleCommunication = null;
-        // // 断开后重新开始扫描
+        // After disconnect, restart scanning
         // _startScanning();
         break;
       case BluetoothDeviceState.connecting:
       case BluetoothDeviceState.disconnecting:
-        // 连接中或断开中，不更新状态
+        // Connecting or disconnecting; skip state update
         break;
     }
   }
 
-  /// 初始化蓝牙通信
+  /// Initializes BLE communication (service discovery, characteristic setup, notifications)
   Future<void> _initializeCommunication() async {
     if (_connectedDevice == null) return;
 
     try {
       await Future.delayed(Duration(milliseconds: 1000));
-      // 创建通信实例
+      // Create communication instance
       _bleCommunication = BleCommunication();
 
-      // 初始化通信
+      // Initialize communication
       final success = await _bleCommunication!.initialize(_connectedDevice!);
       if (!success) {
-        // TODO: 处理初始化失败
-        Get.snackbar('提示', '通信初始化失败');
+        // TODO: Handle init failure
+        Get.snackbar('Info', 'Communication init failed');
         return;
       }
 
-      //notify通知
+      // Notify listener
       _bleCommunication?.responseStream.listen((response) {
         try {
           // if (!response.isSuccess) {
-          //   Get.snackbar('提示', '数据错误${response.err}');
+          //   Get.snackbar('Info', 'Data error${response.err}');
           //   return;
           // }
 
           if (response.cmd == BleCommand.tempLevelGet.value) {
-            // 解析温度值（小端序，单位：0.1°C）
+            // Parse temperature (little-endian, 0.1°C units)
             if (response.data.length < 2) {
               return;
             }
             final temperature = response.data[0] | (response.data[1] << 8);
-            RunningLogManager.instance.addLog('当前温度: ${temperature / 10}°C');
-            // 根据温度设置模式和子模式
+            RunningLogManager.instance.addLog('Temperature: ${temperature / 10}°C');
+            // Set mode + sub-mode based on temperature
             _setModeByTemperature(temperature);
           } else if (response.cmd == BleCommand.timeGapGet.value) {
-            // 解析定时
+            // Parse timer
             if (response.data.length < 2) {
               return;
             }
@@ -301,57 +301,57 @@ class DeviceController extends GetxController {
             List<int> timeList = response.data.sublist(1);
 
             final timeGap = convertLittleEndianBytesToInt(timeList);
-            RunningLogManager.instance.addLog('当前定时: ${timeGap}秒');
-            final hours = timeGap ~/ 3600; // 将秒数转换为小时数
+            RunningLogManager.instance.addLog('Timer: ${timeGap}s');
+            final hours = timeGap ~/ 3600; // Convert seconds to hours
             _updateGearTimer(gearNumber, hours);
-            RunningLogManager.instance.addLog('档位$gearNumber定时已更新: ${hours}小时');
+            RunningLogManager.instance.addLog('Gear $gearNumber timer updated: ${hours}h');
           } else if (response.cmd == BleCommand.workGet.value) {
-            // 解析工作模式
+            // Parse work mode
             if (response.data.length < 2) {
               return;
             }
 
-            final gearSwitch = response.data[0]; // 档位开关：0=关，1=开
-            final gearNumber = response.data[1]; // 档位：0=绿档，1=黄档，2=白档
+            final gearSwitch = response.data[0]; // Gear switch: 0=OFF, 1=ON
+            final gearNumber = response.data[1]; // Gear: 0=Green, 1=Yellow, 2=White
 
-            RunningLogManager.instance.addLog('工作模式 - 档位开关: $gearSwitch, 档位: $gearNumber');
+            RunningLogManager.instance.addLog('Work mode - switch: $gearSwitch, gear: $gearNumber');
 
             if (gearSwitch == 1) {
-              // 开关为开，选中对应的档位（协议层0,1,2转换为应用层1,2,3）
+              // Switch ON: select gear (protocol 0,1,2 → app 1,2,3)
               final appGearNumber = gearNumber + 1;
               if (appGearNumber >= 1 && appGearNumber <= 3) {
                 selectGear(appGearNumber);
-                RunningLogManager.instance.addLog('档位$appGearNumber已选中');
+                RunningLogManager.instance.addLog('Gear $appGearNumber selected');
               }
             } else {
-              // 开关为关，取消所有档位的选中状态
+              // Switch OFF: deselect all gears
               for (int i = 0; i < gears.length; i++) {
                 gears[i] = gears[i].copyWith(isSelected: false);
               }
-              RunningLogManager.instance.addLog('所有档位已取消选中');
+              RunningLogManager.instance.addLog('All gears deselected');
             }
           }
         } catch (e) {
-          // TODO: 处理获取温度异常
-          Get.snackbar('错误', '获取温度异常: $e');
+          // TODO: Handle get temperature error
+          Get.snackbar('Error', 'Get temp failed: $e');
         }
       });
       await Future.delayed(Duration(milliseconds: 1000));
-      // 获取当前温度并设置模式
+      // Fetch current temperature and set mode
       await _getTemperatureAndSetMode();
       await Future.delayed(Duration(milliseconds: 1000));
-      // 获取所有档位的定时信息
+      // Fetch timer info for all gears
       await _getAllGearsTimer();
       await Future.delayed(Duration(milliseconds: 1000));
-      // 获取当前工作模式
+      // Fetch current work mode
       await _getWorkMode();
     } catch (e) {
-      // TODO: 处理初始化错误
-      Get.snackbar('错误', '通信初始化异常: $e');
+      // TODO: Handle init error
+      Get.snackbar('Error', 'Comm init failed: $e');
     }
   }
 
-  // 将小端模式的字节列表转换为32位整数
+  // Convert little-endian bytes to 32-bit integer
   int convertLittleEndianBytesToInt(List<int> bytes) {
     int result = 0;
     for (int i = 0; i < bytes.length && i < 4; i++) {
@@ -364,53 +364,53 @@ class DeviceController extends GetxController {
     if (_bleCommunication == null) return;
 
     try {
-      // 获取工作模式
+      // Fetch work mode
       await _bleCommunication!.getWorkMode();
     } catch (e) {
-      Get.snackbar('错误', '获取工作模式异常: $e');
+      Get.snackbar('Error', 'Get work mode failed: $e');
     }
   }
 
-  /// 获取温度并根据温度设置模式
+  /// Fetches current temperature and updates mode accordingly
   Future<void> _getTemperatureAndSetMode() async {
     if (_bleCommunication == null) return;
 
     try {
-      // 获取温度
+      // Fetch temperature
       await _bleCommunication!.getTemperature();
     } catch (e) {
-      // TODO: 处理获取温度异常
-      Get.snackbar('错误', '获取温度异常: $e');
+      // TODO: Handle get temperature error
+      Get.snackbar('Error', 'Get temp failed: $e');
     }
   }
 
-  /// 根据温度设置模式和子模式
+  /// Sets mode and sub-mode based on the current temperature reading
   ///
-  /// [temperature] 温度值（单位：0.1°C）
+  /// [temperature] Temperature in 0.1°C units
   ///
-  /// 温度范围：
-  /// - 正常驱蚊：1000-1100 (100-110°C)
-  /// - 强力驱蚊：1100-1200 (110-120°C)
-  /// - 提神：800-850 (80-85°C)
-  /// - 安眠：850-900 (85-90°C)
+  /// Temperature ranges:
+  /// - Normal repellent: 1000–1100 (100–110°C)
+  /// - Strong repellent: 1100–1200 (110–120°C)
+  /// - Refreshing: 800–850 (80–85°C)
+  /// - Sleep: 850–900 (85–90°C)
   ///
-  /// 注意：只有温度在有效范围内时才会设置子模式，否则子模式保持为 null（不选中）
+  /// Note: sub-mode is only set within valid temperature range; otherwise stays null
   void _setModeByTemperature(int temperature) {
-    // 温度在有效范围内时，根据温度设置模式和子模式
+    // Temperature is valid; set mode and sub-mode
     if (temperature >= 1000 && temperature <= 1200) {
-      // 驱蚊模式
+      // Mosquito mode
       ModeType mode = ModeType.mosquitoRepellent;
       MosquitoSubMode? subMode;
 
-      // 根据温度范围选择子模式
+      // Select sub-mode by temperature range
       if (temperature >= 1000 && temperature < 1100) {
-        // 正常驱蚊：100-110°C
+        // Normal repellent: 100–110°C
         subMode = MosquitoSubMode.normal;
       } else if (temperature >= 1100 && temperature <= 1200) {
-        // 强力驱蚊：110-120°C
+        // Strong repellent: 110–120°C
         subMode = MosquitoSubMode.strong;
       } else {
-        // 超出范围，不设置子模式（保持 null）
+        // Out of range; keep sub-mode null
         subMode = null;
       }
 
@@ -420,19 +420,19 @@ class DeviceController extends GetxController {
         aromaSubMode: null,
       );
     } else if (temperature >= 800 && temperature < 900) {
-      // 香氛模式
+      // Fragrance mode
       ModeType mode = ModeType.aroma;
       AromaSubMode? subMode;
 
-      // 根据温度范围选择子模式
+      // Select sub-mode by temperature range
       if (temperature >= 800 && temperature < 850) {
-        // 提神：80-85°C
+        // Refreshing: 80–85°C
         subMode = AromaSubMode.refreshing;
       } else if (temperature >= 850 && temperature < 900) {
-        // 安眠：85-90°C
+        // Sleep: 85–90°C
         subMode = AromaSubMode.sleep;
       } else {
-        // 超出范围，不设置子模式（保持 null）
+        // Out of range; keep sub-mode null
         subMode = null;
       }
 
@@ -442,8 +442,8 @@ class DeviceController extends GetxController {
         aromaSubMode: subMode,
       );
     } else {
-      // 温度不在有效范围内，不设置子模式（保持 null）
-      // 如果当前模式是驱蚊或香氛模式，保持主模式但清除子模式
+      // Temperature out of valid range; keep sub-mode null
+      // If mosquito or aroma mode, keep main mode but clear sub-mode
       if (currentMode.value.currentMode == ModeType.mosquitoRepellent ||
           currentMode.value.currentMode == ModeType.aroma) {
         currentMode.value = ModeModel(
@@ -455,30 +455,30 @@ class DeviceController extends GetxController {
     }
   }
 
-  /// 检查已连接的设备
+  /// Checks for already-connected target devices and initializes if found
   Future<void> _checkConnectedDevices() async {
     try {
       final connectedDevices = await FlutterBlue.instance.connectedDevices;
       if (connectedDevices.isNotEmpty) {
-        // 检查已连接的设备是否是目标设备
+        // Check if connected device is target
         for (var device in connectedDevices) {
-          // 对于已连接的设备，无法直接获取扫描结果
-          // 这里可以根据设备名称或其他特征判断
-          // 暂时先设置为已连接状态
+          // Can't get scan results for already-connected devices
+          // Identify by device name or other characteristics
+          // Temporarily assume connected
           _connectedDevice = device;
           final deviceName =
               device.name.isNotEmpty ? device.name : device.id.toString();
           this.deviceName.value = deviceName;
 
-          // 监听设备状态
+          // Monitor device state
           _deviceStateSubscription?.cancel();
           _deviceStateSubscription = device.state.listen((state) {
             _updateConnectionState(state);
           });
 
-          // 获取当前状态
+          // Get current state
           final currentState = await device.state.first;
-          // 如果已连接，初始化通信并获取温度
+          // If connected: init communication + fetch temperature
           if (currentState == BluetoothDeviceState.connected) {
             isConnected.value = true;
             await _initializeCommunication();
@@ -489,21 +489,21 @@ class DeviceController extends GetxController {
         }
       }
     } catch (e) {
-      // 忽略错误，继续扫描
+      // Ignore errors; continue scanning
     }
   }
 
-  /// 连接设备（手动触发）
+  /// Manually triggers device connection (user-initiated)
   Future<void> connect() async {
     if (_connectedDevice != null) {
       await _connectToDevice(_connectedDevice!);
     } else {
-      // 如果没有已找到的设备，重新开始扫描
+      // If no device found yet, restart scan
       _startScanning();
     }
   }
 
-  /// 断开连接
+  /// Disconnects from the device and cleans up
   Future<void> disconnect() async {
     if (_connectedDevice != null) {
       await _connectedDevice?.disconnect();
@@ -512,37 +512,37 @@ class DeviceController extends GetxController {
     }
   }
 
-  /// 切换模式（驱蚊模式/香氛模式/其他模式）
+  /// Switches the main operating mode (mosquito / fragrance / other)
   ///
-  /// 注意：此方法仅切换主模式，不会发送温度设置指令
-  /// 如需切换子模式并设置温度，请使用 switchSubMode 方法
+  /// Note: only switches the main mode; does NOT send a temperature command
+  /// To switch sub-mode with temperature, use switchSubMode instead
   ///
-  /// 主模式切换与蓝牙连接状态无关，可以直接切换
-  /// 子模式只能通过蓝牙温度指令来设置，切换主模式时不清除子模式（如果已通过温度设置）
+  /// Main mode switch is independent of BLE connection state
+  /// Sub-mode is only set via BLE temperature command; main mode switch preserves existing sub-mode
   void switchMode(ModeType mode) {
-    // 主模式切换不受蓝牙连接限制，可以直接切换
-    // 切换主模式时，保留当前子模式（如果已通过温度设置），但需要根据主模式类型清除不匹配的子模式
+    // Main mode switch is independent of BLE; switch directly
+    // Preserve current sub-mode if set, but clear mismatched sub-modes
     currentMode.value = currentMode.value.copyWith(
       currentMode: mode,
-      // 切换到驱蚊模式时，保留驱蚊子模式（如果已设置），清除香氛子模式
+      // Switch to mosquito: keep mosquito sub-mode, clear aroma sub-mode
       mosquitoSubMode: mode == ModeType.mosquitoRepellent
           ? currentMode.value.mosquitoSubMode
           : null,
-      // 切换到香氛模式时，保留香氛子模式（如果已设置），清除驱蚊子模式
+      // Switch to aroma: keep aroma sub-mode, clear mosquito sub-mode
       aromaSubMode:
           mode == ModeType.aroma ? currentMode.value.aromaSubMode : null,
-      // 切换到其他模式时，清除所有子模式
-      // （mosquitoSubMode 和 aromaSubMode 在 other 模式下都为 null）
+      // Switch to other: clear all sub-modes
+      // (mosquitoSubMode and aromaSubMode are both null in 'other' mode)
     );
   }
 
-  /// 切换子模式（正常驱蚊/强力驱蚊/提神/安眠）
+  /// Switches sub-mode (normal/strong repellent, refreshing/sleep)
   ///
-  /// 4个模式互斥，切换时会自动发送对应的温度设置指令
+  /// 4 sub-modes are mutually exclusive; triggers corresponding temperature command
   ///
-  /// [subModeType] 子模式类型：'normal'=正常驱蚊, 'strong'=强力驱蚊, 'refreshing'=提神, 'sleep'=安眠
+  /// [subModeType] Sub-mode type: 'normal', 'strong', 'refreshing', 'sleep'
   Future<void> switchSubMode(String subModeType) async {
-    // 根据子模式类型确定模式和温度值
+    // Determine main mode and temperature from sub-mode type
     ModeType newMode;
     MosquitoSubMode? newMosquitoSubMode;
     AromaSubMode? newAromaSubMode;
@@ -550,97 +550,97 @@ class DeviceController extends GetxController {
 
     switch (subModeType) {
       case 'normal':
-        // 正常驱蚊：100-110°C，取中间值 105°C = 1050
+        // Normal repellent: 100–110°C, midpoint 105°C = 1050
         newMode = ModeType.mosquitoRepellent;
         newMosquitoSubMode = MosquitoSubMode.normal;
         newAromaSubMode = null;
         temperature = 1050; // 105.0°C
         break;
       case 'strong':
-        // 强力驱蚊：110-120°C，取中间值 115°C = 1150
+        // Strong repellent: 110–120°C, midpoint 115°C = 1150
         newMode = ModeType.mosquitoRepellent;
         newMosquitoSubMode = MosquitoSubMode.strong;
         newAromaSubMode = null;
         temperature = 1150; // 115.0°C
         break;
       case 'refreshing':
-        // 提神：80-85°C，取中间值 82.5°C = 825
+        // Refreshing: 80–85°C, midpoint 82.5°C = 825
         newMode = ModeType.aroma;
         newMosquitoSubMode = null;
         newAromaSubMode = AromaSubMode.refreshing;
         temperature = 825; // 82.5°C
         break;
       case 'sleep':
-        // 安眠：85-90°C，取中间值 87.5°C = 875
+        // Sleep: 85–90°C, midpoint 87.5°C = 875
         newMode = ModeType.aroma;
         newMosquitoSubMode = null;
         newAromaSubMode = AromaSubMode.sleep;
         temperature = 875; // 87.5°C
         break;
       default:
-        // 无效的模式类型，直接返回
+        // Invalid sub-mode type; return
         return;
     }
 
-    // 检查是否与当前模式相同
+    // Check if same as current mode
     if (currentMode.value.currentMode == newMode &&
         currentMode.value.mosquitoSubMode == newMosquitoSubMode &&
         currentMode.value.aromaSubMode == newAromaSubMode) {
-      // 模式未改变，不执行操作
-      RunningLogManager.instance.addLog('模式未改变，不执行操作');
+      // Mode unchanged; skip
+      RunningLogManager.instance.addLog('Mode unchanged; no action');
       return;
     }
 
-    // // 更新模式
+    // Update mode
     // currentMode.value = ModeModel(
     //   currentMode: newMode,
     //   mosquitoSubMode: newMosquitoSubMode,
     //   aromaSubMode: newAromaSubMode,
     // );
 
-    // 发送温度设置指令
+    // Send temperature setting command
     if (_bleCommunication != null) {
       try {
         await _bleCommunication!.setTemperature(temperature);
         Future.delayed(Duration(milliseconds: 50), () {
-          // 模式已更新，更新模式
+          // Mode updated; refresh local state
           _bleCommunication!.getTemperature();
         });
       } catch (e) {
-        // TODO: 处理设置温度异常
-        Get.snackbar('错误', '设置温度异常: $e');
+        // TODO: Handle set temperature error
+        Get.snackbar('Error', 'Set temp failed: $e');
       }
     } else {
-      Get.snackbar('错误', '蓝牙未连接');
+      Get.snackbar('Error', 'BLE not connected');
     }
   }
 
-  /// 切换驱蚊子模式（正常驱蚊/强力驱蚊）
+  /// Switches mosquito sub-mode (normal/strong)
   ///
-  /// 已废弃，请使用 switchSubMode 方法
-  @Deprecated('请使用 switchSubMode 方法')
+  /// @deprecated Use switchSubMode instead
+  @Deprecated('Use switchSubMode instead')
   void switchMosquitoSubMode(MosquitoSubMode subMode) {
     if (currentMode.value.currentMode == ModeType.mosquitoRepellent) {
-      // 使用新的统一方法
+      // Delegate to new unified method
       switchSubMode(subMode == MosquitoSubMode.normal ? 'normal' : 'strong');
     }
   }
 
-  /// 切换香氛子模式（提神/安眠）
+  /// Switches fragrance sub-mode (refreshing/sleep)
   ///
-  /// 已废弃，请使用 switchSubMode 方法
-  @Deprecated('请使用 switchSubMode 方法')
+  /// @deprecated Use switchSubMode instead
+  @Deprecated('Use switchSubMode instead')
   void switchAromaSubMode(AromaSubMode subMode) {
     if (currentMode.value.currentMode == ModeType.aroma) {
-      // 使用新的统一方法
+      // Delegate to new unified method
       switchSubMode(
           subMode == AromaSubMode.refreshing ? 'refreshing' : 'sleep');
     }
   }
 
-  /// 选择档位
+  /// Selects a gear level (local state only)
   void selectGear(int gearNumber) {
-    // 取消所有档位的选中状态
+    // Deselect all gears
     for (int i = 0; i < gears.length; i++) {
       if (gears[i].number == gearNumber) {
         gears[i] = gears[i].copyWith(isSelected: true);
@@ -650,48 +650,48 @@ class DeviceController extends GetxController {
     }
   }
 
-  /// 选择档位并发送工作模式设置
+  /// Selects a gear AND sends work mode setting to the device
   ///
-  /// [gearNumber] 档位编号（1=绿档, 2=黄档, 3=白档）
+  /// [gearNumber] Gear number (1=Green, 2=Yellow, 3=White)
   ///
-  /// 该方法会同时更新本地状态和发送工作模式设置到设备
+  /// Updates local state AND sends work mode command to the device
   Future<void> selectGearAndSetWorkMode(int gearNumber) async {
-    // 如果已连接设备，发送工作模式设置到设备
+    // If connected, send work mode to device
     if (_bleCommunication != null && isConnected.value) {
       try {
-        // 根据协议文档，WORK_SET数据格式：[1B开关, 1B档位]
-        // 开关：1=开
-        // 档位：将应用层编号（1,2,3）转换为协议层编号（0,1,2）
-        final gearSwitch = 1; // 开
-        final protocolGearNumber = gearNumber - 1; // 转换为协议层编号
+        // Per protocol: WORK_SET = [1B switch, 1B gear]
+        // Switch: 1=ON
+        // Gear: app-layer 1,2,3 → protocol 0,1,2
+        final gearSwitch = 1; // ON
+        final protocolGearNumber = gearNumber - 1; // Convert to protocol-layer numbering
 
-        // 发送工作模式设置命令
-        // 注意：setWorkMode的参数是[mode, gear]，但根据协议文档应该是[开关, 档位]
-        // 这里使用gearSwitch作为mode，protocolGearNumber作为gear
+        // Send work mode command
+        // Note: setWorkMode params are [mode, gear], but protocol expects [switch, gear]
+        // Using gearSwitch as mode, protocolGearNumber as gear
         await _bleCommunication!.setWorkMode(gearSwitch, protocolGearNumber);
         Future.delayed(Duration(milliseconds: 50), () {
-          // 档位已更新，更新本地状态
+          // Gear updated; refresh local state
           _bleCommunication!.getWorkMode();
         });
         RunningLogManager.instance.addLog(
-            '档位$gearNumber已选中并发送工作模式设置: 开关=$gearSwitch, 档位=$protocolGearNumber');
+            'Gear $gearNumber selected, work mode sent: switch=$gearSwitch, gear=$protocolGearNumber');
       } catch (e) {
-        // TODO: 处理设置工作模式异常
-        Get.snackbar('错误', '设置工作模式失败: $e');
+        // TODO: Handle set work mode error
+        Get.snackbar('Error', 'Set work mode failed: $e');
       }
     } else {
-      Get.snackbar('错误', '蓝牙未连接');
+      Get.snackbar('Error', 'BLE not connected');
     }
   }
 
-  /// 修改档位定时
+  /// Updates the countdown timer for a specific gear
   ///
-  /// [gearNumber] 档位编号（1=绿档, 2=黄档, 3=白档）
-  /// [hours] 定时小时数
+  /// [gearNumber] Gear number (1=Green, 2=Yellow, 3=White)
+  /// [hours] Timer duration in hours
   ///
-  /// 该方法会同时更新本地状态和发送到设备
+  /// Updates local state AND sends timer command to the device
   Future<void> updateGearTimer(int gearNumber, int hours) async {
-    // 更新本地状态
+    // Update local state
     for (int i = 0; i < gears.length; i++) {
       if (gears[i].number == gearNumber) {
         gears[i] = gears[i].copyWith(timerHours: hours);
@@ -699,108 +699,108 @@ class DeviceController extends GetxController {
       }
     }
 
-    // 如果已连接设备，发送定时设置到设备
+    // If connected, send timer to device
     if (_bleCommunication != null && isConnected.value) {
       try {
-        // 将档位编号转换为协议层编号（1->0, 2->1, 3->2）
+        // Convert app gear number → protocol (1→0, 2→1, 3→2)
         final protocolGearNumber = gearNumber - 1;
-        // 将小时转换为秒
+        // Convert hours to seconds
         final seconds = hours * 3600;
-        // 发送定时设置命令
+        // Send timer command
         await _bleCommunication!
             .setTimer(seconds, gearNumber: protocolGearNumber);
-        RunningLogManager.instance.addLog('档位$gearNumber定时已发送到设备: ${hours}小时 (${seconds}秒)');
+        RunningLogManager.instance.addLog('Gear $gearNumber timer sent: ${hours}h (${seconds}s)');
       } catch (e) {
-        // TODO: 处理设置定时异常
-        Get.snackbar('错误', '设置定时失败: $e');
+        // TODO: Handle set timer error
+        Get.snackbar('Error', 'Set timer failed: $e');
       }
     }
   }
 
-  /// 获取所有档位的定时信息
+  /// Fetches timer info for all gear levels from the device
   Future<void> _getAllGearsTimer() async {
     if (_bleCommunication == null) return;
 
     try {
-      // TODO: 根据实际协议确认如何获取不同档位的定时
-      // 方案1：如果协议支持通过数据指定档位，依次获取每个档位的定时
-      // 方案2：如果返回数据包含所有档位定时（12字节），一次获取并解析
-      // 方案3：如果定时是全局的，获取一次即可
+      // TODO: Confirm protocol for per-gear timer queries
+      // Option 1: If protocol supports per-gear queries, query sequentially
+      // Option 2: If response is 12 bytes (3 gears × 4B), parse all at once
+      // Option 3: If timer is global, fetch once
 
-      // 先尝试获取一次，检查返回数据长度
+      // Try fetching once; check response data length
       // final testResponse = await _bleCommunication!.getTimer();
       // if (testResponse != null && testResponse.isSuccess) {
       //   if (testResponse.data.length >= 12) {
-      //     // 返回数据包含所有档位的定时，一次性解析
+      //     // Response contains all gear timers; parse at once
       //     _parseAllGearsTimer(testResponse.data);
       //   } else if (testResponse.data.length >= 4) {
-      //     // 返回单个档位的定时，需要依次获取每个档位
-      //     // 获取绿档定时（档位1）
+      //     // Response is single-gear; query each gear individually
+      //     // Fetch Green gear timer (gear 1)
       //     await _getGearTimer(1);
       //
-      //     // 等待一段时间，避免命令发送过快
+      //     // Pause to avoid flooding BLE commands
       //     await Future.delayed(const Duration(milliseconds: 200));
       //
-      //     // 获取黄档定时（档位2）
+      //     // Fetch Yellow gear timer (gear 2)
       //     await _getGearTimer(2);
       //
-      //     // 等待一段时间
+      //     // Pause between queries
       //     await Future.delayed(const Duration(milliseconds: 200));
       //
-      //     // 获取白档定时（档位3）
+      //     // Fetch White gear timer (gear 3)
       //     await _getGearTimer(3);
       //   }
       // }
-      // 返回单个档位的定时，需要依次获取每个档位
-      // 获取绿档定时（档位1）
+      // Response is single-gear; query each gear individually
+      // Fetch Green gear timer (gear 1)
       await _getGearTimer(0);
 
-      // 等待一段时间，避免命令发送过快
+      // Pause to avoid flooding BLE commands
       await Future.delayed(const Duration(milliseconds: 200));
 
-      // 获取黄档定时（档位2）
+      // Fetch Yellow gear timer (gear 2)
       await _getGearTimer(1);
 
-      // 等待一段时间
+      // Pause between queries
       await Future.delayed(const Duration(milliseconds: 200));
 
-      // 获取白档定时（档位3）
+      // Fetch White gear timer (gear 3)
       await _getGearTimer(2);
     } catch (e) {
-      // TODO: 处理获取定时异常
-      // 不显示错误提示，避免干扰用户
+      // TODO: Handle get timer error
+      // Silently ignore errors to avoid UX disruption
     }
   }
 
-  /// 解析所有档位的定时数据
+  /// Parses timer data for all 3 gears from a 12-byte response
   ///
-  /// [data] 包含所有档位定时的数据（12字节：[绿档4字节][黄档4字节][白档4字节]）
+  /// [data] 12-byte array: [Green 4B][Yellow 4B][White 4B]
   void _parseAllGearsTimer(List<int> data) {
     if (data.length < 12) return;
 
-    // 解析绿档定时（前4字节）
+    // Parse Green timer (first 4 bytes)
     final greenSeconds =
         data[0] | (data[1] << 8) | (data[2] << 16) | (data[3] << 24);
     final greenHours = greenSeconds ~/ 3600;
     _updateGearTimer(1, greenHours);
 
-    // 解析黄档定时（中间4字节）
+    // Parse Yellow timer (middle 4 bytes)
     final yellowSeconds =
         data[4] | (data[5] << 8) | (data[6] << 16) | (data[7] << 24);
     final yellowHours = yellowSeconds ~/ 3600;
     _updateGearTimer(2, yellowHours);
 
-    // 解析白档定时（后4字节）
+    // Parse White timer (last 4 bytes)
     final whiteSeconds =
         data[8] | (data[9] << 8) | (data[10] << 16) | (data[11] << 24);
     final whiteHours = whiteSeconds ~/ 3600;
     _updateGearTimer(3, whiteHours);
   }
 
-  /// 更新档位定时
+  /// Updates a gear timer value locally
   ///
-  /// [gearNumber] 档位编号
-  /// [hours] 定时小时数
+  /// [gearNumber] Gear number
+  /// [hours] Timer duration in hours
   void _updateGearTimer(int gearNumber, int hours) {
     for (int i = 0; i < gears.length; i++) {
       if (gears[i].number == gearNumber) {
@@ -810,29 +810,29 @@ class DeviceController extends GetxController {
     }
   }
 
-  /// 获取指定档位的定时信息
+  /// Fetches timer for a specific gear from the device
   ///
-  /// [gearNumber] 档位编号（1=绿档, 2=黄档, 3=白档）
+  /// [gearNumber] Gear number (1=Green, 2=Yellow, 3=White)
   Future<void> _getGearTimer(int gearNumber) async {
     if (_bleCommunication == null) return;
 
     try {
-      // TODO: 根据实际协议确认如何指定档位
-      // 方案1：如果协议支持在获取定时命令中指定档位，通过gearNumber参数传递
-      // 方案2：如果返回的数据包含所有档位的定时（12字节：3个档位×4字节），需要解析
-      // 方案3：如果定时是全局的，所有档位共享一个定时值
+      // TODO: Confirm protocol for gear-specific timer queries
+      // Option 1: If protocol supports gear param, pass gearNumber
+      // Option 2: If response is 12 bytes (3 gears × 4B), parse all
+      // Option 3: If timer is global, all gears share one value
 
-      // 当前实现：假设可以通过档位编号获取对应档位的定时
+      // Current impl: query timer by gear number
       await _bleCommunication!.getTimer(gearNumber: gearNumber);
     } catch (e) {
-      // TODO: 处理获取定时异常
-      // 不显示错误提示，避免多次弹窗
+      // TODO: Handle get timer error
+      // Silently ignore errors to avoid repeated popups
     }
   }
 
-  /// 打开设置页面
+  /// Opens the device settings page
   void openSettings() {
-    // TODO: 实现设置页面导航
+    // TODO: Implement settings page navigation
     Get.toNamed('/settings');
   }
 }

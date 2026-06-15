@@ -28,10 +28,10 @@ class Log {
 
   static void _initLog(Directory value) {
 
-    RunningLogManager.instance.addLog('初始化日志:${value.path}');
+    RunningLogManager.instance.addLog('初始化Log:${value.path}');
     value.exists().then((exist) {
 
-      RunningLogManager.instance.addLog('初始化日志文件是否存在:${exist}');
+      RunningLogManager.instance.addLog('初始化Log文件是否存在:${exist}');
 
       DateTime currentTime = DateTime.now();
       String date = '${currentTime.year}-${currentTime.month}-${currentTime.day}';
@@ -42,9 +42,9 @@ class Log {
         value.create(recursive: true).then((dir) {
           _createLogDir(dir, date);
         }).onError((error, stackTrace){
-          RunningLogManager.instance.addLog('初始化日志报错：$error');
+          RunningLogManager.instance.addLog('初始化Log报错：$error');
         }).catchError((onError){
-          RunningLogManager.instance.addLog('初始化日志异常:${onError}');
+          RunningLogManager.instance.addLog('初始化LogError:${onError}');
         });
       }
     });

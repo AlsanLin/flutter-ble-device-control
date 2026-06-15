@@ -17,7 +17,7 @@ class SettingsPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       appBar: AppBar(
-        title: Text('设置'),
+        title: Text('Settings'),
         leading: IconButton(
           icon: Icon(Icons.arrow_back),
           onPressed: () {
@@ -41,7 +41,7 @@ class SettingsPage extends StatelessWidget {
                   bottom: (ScreenUtil().setWidth(20))),
               child: Row(
                 children: [
-                  Text('运行日志', style: TextStyle(fontSize: (ScreenUtil().setSp(16)))),
+                  Text('Running Log', style: TextStyle(fontSize: (ScreenUtil().setSp(16)))),
                   Spacer(),
                   Icon(
                     Icons.arrow_forward_ios,
@@ -61,27 +61,27 @@ class SettingsPage extends StatelessWidget {
 class RunningLogPage extends StatelessWidget {
   const RunningLogPage({super.key});
 
-  // 将日志保存到文件并分享
+  // Save logs to file and share
   Future<void> _shareLogs() async {
     try {
-      // 获取临时目录
+      // Get temp directory
       final tempDir = await getTemporaryDirectory();
       final file = File('${tempDir.path}/running_logs.txt');
       
-      // 获取日志内容
+      // Get log content
       final logs = RunningLogManager.instance.getLogs();
       
-      // 将日志内容写入文件
+      // Write log content to file
       final logsContent = logs.join('\n');
       await file.writeAsString(logsContent);
       
-      // 使用share_plus分享文件
+      // Use share_plus to share file
       await Share.shareXFiles(
         [XFile(file.path)],
-        text: '运行日志',
+        text: 'Running Log',
       );
     } catch (e) {
-      // 错误处理可以在实际应用中添加
+      // Error handling can be added in production
     }
   }
 
@@ -89,7 +89,7 @@ class RunningLogPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('运行日志'),
+        title: Text('Running Log'),
         leading: IconButton(
           icon: Icon(Icons.arrow_back),
           onPressed: () {

@@ -3,7 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../controllers/device_controller.dart';
 
-/// 设备连接卡片组件
+/// Device connection status card widget
 class DeviceConnectionCard extends StatelessWidget {
   const DeviceConnectionCard({super.key});
 
@@ -27,7 +27,7 @@ class DeviceConnectionCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // 设备图标
+          // Device icon
           Container(
             width: 40.w,
             height: 40.w,
@@ -43,7 +43,7 @@ class DeviceConnectionCard extends StatelessWidget {
             ),
           )),
           SizedBox(width: 12.w),
-          // 设备名称和连接状态
+          // Device name and connection status
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,7 +58,7 @@ class DeviceConnectionCard extends StatelessWidget {
                 )),
                 SizedBox(height: 4.h),
                 Obx(() => Text(
-                  controller.isConnected.value ? '已连接' : '未连接',
+                  controller.isConnected.value ? 'Connected' : 'Disconnected',
                   style: TextStyle(
                     fontSize: 14.sp,
                     color: controller.isConnected.value 
@@ -69,7 +69,7 @@ class DeviceConnectionCard extends StatelessWidget {
               ],
             ),
           ),
-          // 连接/断开按钮
+          // Connect / Disconnect button
           Obx(() => OutlinedButton(
             onPressed: () {
               if (controller.isConnected.value) {
@@ -86,7 +86,7 @@ class DeviceConnectionCard extends StatelessWidget {
               ),
             ),
             child: Text(
-              controller.isConnected.value ? '断开' : '连接',
+              controller.isConnected.value ? 'Disconnect' : 'Connect',
               style: TextStyle(
                 fontSize: 14.sp,
                 color: Colors.black87,

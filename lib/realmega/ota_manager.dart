@@ -26,7 +26,7 @@ import '../util/util.dart';
 
 class OtaManager{
 
-  //是不是第二个版本的ota升级逻辑
+  //是不是第二个Version的otaUpdate逻辑
   bool isV2Ota = false;
 
   bool inProgressing = false;
@@ -40,7 +40,7 @@ class OtaManager{
   // Stream<bool> get inUpdate => _inUpdateController.stream.asBroadcastStream();
   // StreamSink<bool> get _inUpdateSink => _inUpdateController.sink;
 
-  //需要升级的ota设备
+  //需要Update的ota设备
   late BluetoothDevice otaDevice;
   late BluetoothService otaService;
   late File _otaFile;
@@ -51,13 +51,13 @@ class OtaManager{
 
   // late int mtu;
 
-  //一阶段升级用的写入和接收特征码
+  //一阶段Update用的写入和接收特征码
   BluetoothCharacteristic? appOtaCmdCharacteristic;
   BluetoothCharacteristic? appOtaAskCharacteristic;
   BluetoothCharacteristic? appOtaVersionCharacteristic;
   StreamSubscription<List<int>>? _appOtaAskControl;
 
-  //二阶段升级用的写入和接收特征码
+  //二阶段Update用的写入和接收特征码
   BluetoothCharacteristic? bootOtaCmdCharacteristic;
   BluetoothCharacteristic? bootOtaAskCharacteristic;
   StreamSubscription<List<int>>? _bootOtaAskControl;
@@ -84,7 +84,7 @@ class OtaManager{
           || service.uuid.toString().toUpperCase() == APP_OTA_SERVICE_UID_V2){
         RunningLogManager.instance.addLog('发现一阶段ota服务');
         if(service.uuid.toString().toUpperCase() == APP_OTA_SERVICE_UID_V2){
-          RunningLogManager.instance.addLog('本次升级使用V2版本逻辑');
+          RunningLogManager.instance.addLog('本次Update使用V2Version逻辑');
           isV2Ota = true;
         }
         otaDevice = device;
@@ -182,17 +182,17 @@ class OtaManager{
       RunningLogManager.instance.addLog('收到一阶段指令：$event');
       switch(event[0]){
         case 0:
-          Log.d('启动升级成功');
+          Log.d('启动UpdateSuccess');
           _sendUpdateCmd();
           break;
         case 1:
           _updateErr('写入随机地址不合法');
           break;
         case 2:
-          _updateErr('mac code认证失败，目标设备中mac code与APP中用户设置的mac code 不一致');
+          _updateErr('mac code认证失败，目标设备中mac code与APP中用户Settings的mac code 不一致');
           break;
         default:
-          _updateErr('未知错误码:$event');
+          _updateErr('未知Error码:$event');
       }
     });
   }
@@ -213,7 +213,7 @@ class OtaManager{
       RunningLogManager.instance.addLog('收到二阶段指令：$event');
       switch(event[0]){
         case 1:
-          _updateErr('升级过程中收到未知命令');
+          _updateErr('Update过程中收到未知命令');
           break;
         case 2:
           _updateErr('收到不是预期的包类型');
@@ -232,7 +232,7 @@ class OtaManager{
   }
 
   void _updateErr(String error){
-    Fluttertoast.showToast(msg: '升级失败，请通过日志页查看错误原因');
+    Fluttertoast.showToast(msg: 'Update失败，请通过Log页查看Error原因');
     BleManager.disconnect(otaDevice);
     RunningLogManager.instance.addLog(error);
   }
@@ -255,7 +255,7 @@ class OtaManager{
     FlutterBlue.instance.state.listen((event) {
       RunningLogManager.instance.addLog('current instance state is : ${event}');
       if(event == BluetoothState.off){
-        Fluttertoast.showToast(msg: '蓝牙已关闭，请打开蓝牙后再重启应用').then((value) {
+        Fluttertoast.showToast(msg: '蓝牙已Close，请打开蓝牙后再重启应用').then((value) {
           resetOta();
           release();
           Phoenix.rebirth(Global.navigatorKey.currentState!.context);
@@ -288,7 +288,7 @@ class OtaManager{
 
     if(inProgressing){
       RunningLogManager.instance.addLog("ota is inProgressing");
-      Fluttertoast.showToast(msg: "正在升级中...");
+      Fluttertoast.showToast(msg: "正在Update中...");
       return;
     }
 
@@ -301,7 +301,7 @@ class OtaManager{
     //   _startParseOtaFile();
     //
     // }).onError((error, stackTrace) {
-    //   Log.d('申请mtu大小$reqMtu报错，错误为$error');
+    //   Log.d('申请mtu大小$reqMtu报错，Error为$error');
     //   startOta(reqMtu: reqMtu ~/ 2);
     // });
   }
@@ -314,23 +314,23 @@ class OtaManager{
     _otaFile = File(newFilePath);
 
     if(_otaFile == null){
-      Fluttertoast.showToast(msg: "请选择OTA升级文件");
-      RunningLogManager.instance.addLog('请选择OTA升级文件');
+      Fluttertoast.showToast(msg: "请选择OTAUpdate文件");
+      RunningLogManager.instance.addLog('请选择OTAUpdate文件');
       BleManager.disconnect(otaDevice);
       return;
     }
 
     if(!_otaFile.existsSync()){
-      Fluttertoast.showToast(msg: "升级文件不存在");
-      RunningLogManager.instance.addLog('升级文件不存在');
+      Fluttertoast.showToast(msg: "Update文件不存在");
+      RunningLogManager.instance.addLog('Update文件不存在');
       BleManager.disconnect(otaDevice);
       return;
     }
 
 
     if(!_otaFile.path.endsWith(".hex")){
-      Fluttertoast.showToast(msg: "升级文件格式不正确");
-      RunningLogManager.instance.addLog('升级文件格式不正确');
+      Fluttertoast.showToast(msg: "Update文件格式不正确");
+      RunningLogManager.instance.addLog('Update文件格式不正确');
       BleManager.disconnect(otaDevice);
       return;
     }
@@ -347,7 +347,7 @@ class OtaManager{
       // int version = int.parse(versionInfo.substring(4), radix: 16);
       OtaManagerEx.instance.softVersion = versionInfo.substring(4);
       OtaManagerEx.instance.softSize = (_otaFile.lengthSync() ~/ 1024).toString();
-      Log.d('文件型号：${OtaManagerEx.instance.softRom}, 版本：${OtaManagerEx.instance.softVersion}, 大小：${OtaManagerEx.instance.softSize} KB');
+      Log.d('文件型号：${OtaManagerEx.instance.softRom}, Version：${OtaManagerEx.instance.softVersion}, 大小：${OtaManagerEx.instance.softSize} KB');
       // Log.d('文件内容：$_otaContent');
       _compareRomAndVersion();
 
@@ -393,12 +393,12 @@ class OtaManager{
 
   _startOtaFirstStep(){
     Log.d("开始ota第一步");
-    RunningLogManager.instance.addLog('发送请求升级指令');
+    RunningLogManager.instance.addLog('发送请求Update指令');
     _createBond();
   }
 
 
-  //版本校验
+  //Version校验
   _compareRomAndVersion() async{
     Log.d('delayed 1 seconds...');
     Future.delayed(const Duration(milliseconds: 1500), (){
@@ -416,7 +416,7 @@ class OtaManager{
       //先比较rom
       appOtaVersionCharacteristic?.read().then((value) {
         List<int> bleVersionInfo = convertBytesEndianType(value, 4, EndianType.littleEndian);
-        RunningLogManager.instance.addLog("当前版本信息：$bleVersionInfo");
+        RunningLogManager.instance.addLog("当前Version信息：$bleVersionInfo");
         int _version = _list2Int(bleVersionInfo.sublist(2));
         int _romData = _list2Int(bleVersionInfo.sublist(0, 2));
         OtaManagerEx.instance.chipRom = _list2Str(bleVersionInfo.sublist(0, 2));
@@ -427,32 +427,32 @@ class OtaManager{
         Log.d('romInfo:${OtaManagerEx.instance.softRom}, $_romData');
 
         bool isRomSame = int.parse(OtaManagerEx.instance.softRom, radix: 16) == _romData;
-        RunningLogManager.instance.addLog('ROM校验：蓝牙Rom为$_romData，ota文件Rom为${OtaManagerEx.instance.softRom}, 当前Rom${isRomSame ? '相同, 可以升级' : '不相同, 不能升级'}');
+        RunningLogManager.instance.addLog('ROM校验：蓝牙Rom为$_romData，ota文件Rom为${OtaManagerEx.instance.softRom}, 当前Rom${isRomSame ? '相同, 可以Update' : '不相同, 不能Update'}');
 
         if(!isRomSame){
-          Log.d('Rom不一致，不能升级');
-          Fluttertoast.showToast(msg: 'ROM版本不一致');
+          Log.d('Rom不一致，不能Update');
+          Fluttertoast.showToast(msg: 'ROMVersion不一致');
           BleManager.disconnect(otaDevice);
           return;
         }
 
-        RunningLogManager.instance.addLog('是否需要检测版本号:${SettingAndFilterManager.instance.isVersionCheck ? '需要' : '不需要'}');
+        RunningLogManager.instance.addLog('是否需要检测Version号:${SettingAndFilterManager.instance.isVersionCheck ? '需要' : '不需要'}');
 
         if(SettingAndFilterManager.instance.isVersionCheck){
           int tempVer = int.parse(OtaManagerEx.instance.softVersion, radix: 16);
           Log.d('versionInfo:$tempVer, $_version');
-          RunningLogManager.instance.addLog('版本校验：蓝牙版本为$_version, ota文件版本为$tempVer');
+          RunningLogManager.instance.addLog('Version校验：蓝牙Version为$_version, ota文件Version为$tempVer');
           if(_version < tempVer){
             _startOtaInternal();
             return;
           }else{
-            Fluttertoast.showToast(msg: '升级版本小于或等于目标设备版本号');
-            Log.d('版本一致，不能升级');
+            Fluttertoast.showToast(msg: 'UpdateVersion小于或等于目标设备Version号');
+            Log.d('Version一致，不能Update');
             BleManager.disconnect(otaDevice);
             return;
           }
         }
-        Log.d('不需要校验版本号');
+        Log.d('不需要校验Version号');
         _startOtaInternal();
       }).onError((error, stackTrace) {
         BleManager.disconnect(otaDevice);
@@ -472,13 +472,13 @@ class OtaManager{
     }
     appOtaCmdCharacteristic?.write(data, withoutResponse: withoutResponse).then((value) {
       List<String> dataArr = _list2Hex(data);
-      RunningLogManager.instance.addLog('一阶段写入成功:$dataArr');
-      if(data == _updateCmd){//升级命令写入成功后，会重启蓝牙，所以这个时候应该断开蓝牙并重新搜索
+      RunningLogManager.instance.addLog('一阶段写入Success:$dataArr');
+      if(data == _updateCmd){//Update命令写入Success后，会重启蓝牙，所以这个时候应该断开蓝牙并重新Search
         if(isV2Ota){
           RunningLogManager.instance.addLog('直接开始二阶段逻辑');
           _startOtaSecondStep();
         }else {
-          RunningLogManager.instance.addLog('老版本逻辑，先断开重新扫描，待连接后再执行升级');
+          RunningLogManager.instance.addLog('老Version逻辑，先断开Rescan，待连接后再执行Update');
           BleManager.disconnect(otaDevice);
         }
         // Future.delayed(const Duration(seconds: 1), (){
@@ -491,8 +491,8 @@ class OtaManager{
       RunningLogManager.instance.addLog('一阶段写入报错：$error');
     }).catchError((onError){
       BleManager.disconnect(otaDevice);
-      Log.d('一阶段写入异常:$onError');
-      RunningLogManager.instance.addLog('一阶段写入异常：$onError');
+      Log.d('一阶段写入Error:$onError');
+      RunningLogManager.instance.addLog('一阶段写入Error：$onError');
     }).timeout(const Duration(seconds: 1), onTimeout: (){
       RunningLogManager.instance.addLog('一阶段写入超时');
       BleManager.disconnect(otaDevice);
@@ -515,7 +515,7 @@ class OtaManager{
     //   otaDevice.bondState.then((value) {
     //     Log.d('bondState:$value');
     //     if(value == BluetoothBondState.bonded){
-    //       RunningLogManager.instance.addLog('配对成功');
+    //       RunningLogManager.instance.addLog('配对Success');
     //       bondTimer?.cancel();
     //       _sendCharacteristicCode();
     //     }else if(value == BluetoothBondState.bonding){
@@ -568,13 +568,13 @@ class OtaManager{
   }
 
   bool _updateCmdSended = false;
-  //一阶段发送升级命令
+  //一阶段发送Update命令
   List<int> _updateCmd = [0x63, 0x69, 0x6d, 0x72];
   _sendUpdateCmd(){
     if(_updateCmdSended){
       return;
     }
-    RunningLogManager.instance.addLog('发送升级指令');
+    RunningLogManager.instance.addLog('发送Update指令');
     List<int> updateCmd = _updateCmd;
     _writeCmdToAppCharacteristic(updateCmd);
     _updateCmdSended = true;
@@ -706,7 +706,7 @@ class OtaManager{
       OtaManagerEx.instance.progressSink.add(progress);
 
       List<String> dataArr = _list2Hex(data);
-      // Log.d('二阶段写入成功:$dataArr');
+      // Log.d('二阶段写入Success:$dataArr');
       RunningLogManager.instance.addLog('写入指令(数据)：$dataArr');
       if(data == _endCmd){
         RunningLogManager.instance.addLog('所有数据写入完成');
@@ -719,8 +719,8 @@ class OtaManager{
       RunningLogManager.instance.addLog('二阶段写入报错：$error');
       BleManager.disconnect(otaDevice);
     }).catchError((onError){
-      // Log.d('二阶段写入异常:$onError');
-      RunningLogManager.instance.addLog('二阶段写入异常：$onError');
+      // Log.d('二阶段写入Error:$onError');
+      RunningLogManager.instance.addLog('二阶段写入Error：$onError');
       BleManager.disconnect(otaDevice);
     }).timeout(const Duration(seconds: 1), onTimeout: (){
       RunningLogManager.instance.addLog('二阶段写入超时');
@@ -788,7 +788,7 @@ class OtaManager{
 
     file.writeAsString(data, flush: true);
     if(file.existsSync()) {
-      Log.d('数据：$data保存成功');
+      Log.d('数据：$dataSaveSuccess');
     }
   }
 

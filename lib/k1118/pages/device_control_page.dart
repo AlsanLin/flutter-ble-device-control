@@ -7,39 +7,39 @@ import '../widgets/hexagon_icon.dart';
 import '../widgets/mode_selection_card.dart';
 import '../widgets/gear_control_card.dart';
 
-/// 设备控制主页面
+/// Device control main page
 class DeviceControlPage extends StatelessWidget {
   const DeviceControlPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // 初始化控制器
+    // Initialize controller
     final controller = Get.put(DeviceController());
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       appBar: AppBar(
-        // 顶部标题栏
+        // Top app bar
         title: _buildHeader(controller),
         centerTitle: true,
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // 内容区域
+            // Content area
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   children: [
-                    // 顶部间距
+                    // Top spacing
                     SizedBox(height: 10.h),
-                    // 设备连接卡片
+                    // Device connection card
                     const DeviceConnectionCard(),
-                    // 模式选择卡片
+                    // Mode selection card
                     const ModeSelectionCard(),
-                    // 档位控制卡片
+                    // Gear control card
                     const GearControlCard(),
-                    // 底部间距
+                    // Bottom spacing
                     SizedBox(height: 20.h),
                   ],
                 ),
@@ -51,7 +51,7 @@ class DeviceControlPage extends StatelessWidget {
     );
   }
 
-  /// 构建顶部标题栏
+  /// Builds the top app bar
   Widget _buildHeader(DeviceController controller) {
     return Container(
       width: double.infinity,
@@ -69,7 +69,7 @@ class DeviceControlPage extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // 设备型号（居中）
+          // Device model (centered)
           Text(
             'K11-18',
             style: TextStyle(
@@ -78,7 +78,7 @@ class DeviceControlPage extends StatelessWidget {
               color: Colors.black87,
             ),
           ),
-          // 设置按钮（右侧）
+          // Settings button (right)
           Positioned(
             right: 0,
             child: GestureDetector(

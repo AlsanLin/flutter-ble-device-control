@@ -1,61 +1,53 @@
-/// K11-18 工具类
+/// K11-18 utility functions.
 ///
-/// 提供各种工具方法，包括CRC校验等
+/// Provides utility methods including CRC-16/XMODEM checksum calculation.
 class Utils {
-  /// CRC-16/XMODEM 多项式
-  static const int _crc16XmodemPolynomial = 0x1021;
+  /// CRC-16/XMODEM polynomial: 0x1021
+  static const int _polynomial = 0x1021;
 
-  /// 计算 CRC-16/XMODEM 校验值
+  /// Calculates CRC-16/XMODEM checksum.
   ///
-  /// 按 CRC-16/XMODEM 方式计算，例如 [0x01, 0x02, 0x03, 0x04] 的结果是 0x0D03
-  /// 低字节：0x03，高字节：0x0D
+  /// Example: [0x01, 0x02, 0x03, 0x04] yields 0x0D03.
+  /// Low byte: 0x03, High byte: 0x0D.
   ///
-  /// [data] 输入数据字节数组
+  /// [data] Input byte array
   ///
-  /// 返回 16 位 CRC 校验值
+  /// Returns 16-bit CRC value.
   static int crc16Xmodem(List<int> data) {
-    // 初始值为 0
-    int crc = 0;
+    int crc = 0; // Initial value
 
-    // 遍历每个字节
-    for (int i = 0; i < data.length; i++) {
-      // 将当前字节左移8位后与CRC异或
-      crc ^= (data[i] & 0xFF) << 8;
+    for (final byte in data) {
+      crc ^= (byte << 8); // XOR shifted byte with CRC
 
-      // 对8位进行循环处理
-      for (int j = 0; j < 8; j++) {
-        // 检查最高位是否为1
+      for (int i = 0; i < 8; i++) {
         if ((crc & 0x8000) != 0) {
-          // 如果最高位为1，左移1位后与多项式异或
-          crc = ((crc << 1) ^ _crc16XmodemPolynomial) & 0xFFFF;
+          // MSB is 1: shift left and XOR with polynomial
+          crc = (crc << 1) ^ _polynomial;
         } else {
-          // 如果最高位为0，只左移1位
-          crc = (crc << 1) & 0xFFFF;
+          // MSB is 0: just shift left
+          crc = (crc << 1);
         }
+        crc &= 0xFFFF; // Keep within 16 bits
       }
     }
 
     return crc;
   }
 
-  /// 计算 CRC-16/XMODEM 校验值（返回字节数组）
-  ///
-  /// [data] 输入数据字节数组
-  ///
-  /// 返回包含低字节和高字节的列表 [低字节, 高字节]
+  /// Calculates CRC-16/XMODEM and returns [low byte, high byte].
   static List<int> crc16XmodemBytes(List<int> data) {
     final crc = crc16Xmodem(data);
-    // 低字节在前，高字节在后
-    return [crc & 0xFF, (crc >> 8) & 0xFF];
+    return [
+      crc & 0xFF, // Low byte
+      (crc >> 8) & 0xFF, // High byte
+    ];
   }
 
-  /// 计算 CRC-16/XMODEM 校验值（返回十六进制字符串）
-  ///
-  /// [data] 输入数据字节数组
-  ///
-  /// 返回十六进制字符串，例如 "0D03"
+  /// Calculates CRC-16/XMODEM and returns hex string (e.g. "0D03").
   static String crc16XmodemHex(List<int> data) {
-    final crc = crc16Xmodem(data);
-    return crc.toRadixString(16).toUpperCase().padLeft(4, '0');
+    final bytes = crc16XmodemBytes(data);
+    return bytes
+        .map((b) => b.toRadixString(16).toUpperCase().padLeft(2, '0'))
+        .join();
   }
 }

@@ -10,11 +10,11 @@ class BleManager{
 
   static Future<void> startScan()async {
     FlutterBlue.instance.isScanning.first.then((value) {
-      Log.d("是否正在扫描中:$value");
+      Log.d("Is scanning: $value");
       if(!value) {
         FlutterBlue.instance.startScan(timeout: const Duration(seconds: 10));
       }else {
-        Fluttertoast.showToast(msg: '正在扫描中，请稍后...');
+        Fluttertoast.showToast(msg: 'Scanning in progress, please wait...');
       }
     });
   }
@@ -49,10 +49,10 @@ class BleManager{
 
   // static void requestMtu(BluetoothDevice device, int reqMtu){
   //   device.requestMtu(mtu).then((value) {
-  //     Log.d('申请到的mtu大小为$reqMtu');
+  //     Log.d('Negotiated MTU size: $reqMtu');
   //     mtu = reqMtu;
   //   }).onError((error, stackTrace) {
-  //     Log.d('申请mtu大小$reqMtu报错，错误为$error');
+  //     Log.d('MTU negotiation failed: $error');
   //     requestMtu(device, reqMtu ~/ 2);
   //   });
   // }
